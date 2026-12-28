@@ -15,6 +15,36 @@
     "history": { "kind": "panel", "title": "Session", "file": "panel.html" }
   },
   "provides": ["contract/session.json"],
+  "extends": [
+    {
+      "point": "baking.overlay@1/elements",
+      "entry": {
+        "id": "numbers",
+        "title": { "en": "Session numbers", "fr": "Chiffres de la session" },
+        "description": {
+          "en": "Wins, losses, streak, goals... of this session or of all matches.",
+          "fr": "Victoires, défaites, série, buts... de la session ou de tous les matchs."
+        },
+        "module": "elements/numbers.js",
+        "icon": "icons/numbers.svg",
+        "size": { "width": 640, "height": 140 }
+      }
+    },
+    {
+      "point": "baking.overlay@1/elements",
+      "entry": {
+        "id": "results",
+        "title": { "en": "Last results", "fr": "Derniers résultats" },
+        "description": {
+          "en": "A box for each match of the session, won or lost.",
+          "fr": "Une case par match de la session, gagné ou perdu."
+        },
+        "module": "elements/results.js",
+        "icon": "icons/results.svg",
+        "size": { "width": 560, "height": 60 }
+      }
+    }
+  ],
   "compiled": {
     "vendor/bakingcore-sdk-0.1.0.tgz": "The BakingCore SDK, not on npm yet",
     "vendor/bakingcore-overlay-1.0.0.tgz": "The types of overlay elements, not on npm yet"
