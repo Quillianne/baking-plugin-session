@@ -3,7 +3,7 @@
   import { arenaName, playlistName } from "../shared/names.ts";
   import Badge from "./Badge.svelte";
   import { time } from "./format.ts";
-  import { say, t } from "./language.ts";
+  import { say, some, t } from "./language.ts";
 
   const { match, open }: { match: MatchSummary; open: (id: number) => void } = $props();
 
@@ -33,7 +33,7 @@
   <span class="me soft">
     {#if match.me}
       {#each ["goals", "assists", "saves"] as const as name (name)}
-        <span><b>{match.me[name]}</b> {t(name).toLowerCase()}</span>
+        <span><b>{match.me[name]}</b> {some(match.me[name], name)}</span>
       {/each}
     {/if}
   </span>

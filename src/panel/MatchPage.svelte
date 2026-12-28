@@ -200,7 +200,8 @@
   section {
     overflow-x: auto;
   }
-  th[class] {
+  th.blue,
+  th.orange {
     font: 600 18px/1 var(--title);
   }
   tbody + thead th {

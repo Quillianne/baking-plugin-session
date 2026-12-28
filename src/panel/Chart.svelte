@@ -84,7 +84,11 @@
           {#if bar.down}<path d={shape(index, bar.down * scale, false)} fill={colors.down} />{/if}
         </g>
         {#if index % every === 0}
-          <text x={x(index)} y={HEIGHT - 6} text-anchor="middle">{bar.label}</text>
+          <text
+            x={x(index) > width - 24 ? width : x(index)}
+            y={HEIGHT - 6}
+            text-anchor={x(index) > width - 24 ? "end" : "middle"}>{bar.label}</text
+          >
         {/if}
       {/each}
     </svg>

@@ -6,7 +6,7 @@
   const name = $derived(match.result ? t(match.result) : match.team === null ? t("watched") : t("none"));
 </script>
 
-<span class={match.result} title={name}>
+<span class={["badge", match.result]} title={name}>
   <span aria-hidden="true">
     {match.result === "win" ? t("winLetter") : match.result === "loss" ? t("lossLetter") : "–"}
   </span>
@@ -14,7 +14,7 @@
 </span>
 
 <style>
-  span:first-child:not(span span) {
+  .badge {
     display: inline-grid;
     place-items: center;
     flex: none;
@@ -25,11 +25,11 @@
     color: var(--soft);
     font: 700 17px/1 var(--title);
   }
-  .win:not(span span) {
+  .badge.win {
     background: color-mix(in srgb, var(--good) 20%, transparent);
     color: var(--good);
   }
-  .loss:not(span span) {
+  .badge.loss {
     background: color-mix(in srgb, var(--bad) 18%, transparent);
     color: var(--bad);
   }

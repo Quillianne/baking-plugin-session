@@ -41,6 +41,9 @@ const english = {
   goals: "Goals",
   assists: "Assists",
   saves: "Saves",
+  oneGoal: "goal",
+  oneAssist: "assist",
+  oneSave: "save",
   shots: "Shots",
   demos: "Demos",
   touches: "Touches",
@@ -149,6 +152,9 @@ const french: Record<Key, string> = {
   goals: "Buts",
   assists: "Passes",
   saves: "Arrêts",
+  oneGoal: "but",
+  oneAssist: "passe",
+  oneSave: "arrêt",
   shots: "Tirs",
   demos: "Démos",
   touches: "Touches",
@@ -227,3 +233,10 @@ const texts = inFrench ? french : english;
 export function t(key: Key, values: Record<string, string | number> = {}): string {
   return texts[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
 }
+
+const plurals = new Intl.PluralRules(language);
+const singulars = { goals: "oneGoal", assists: "oneAssist", saves: "oneSave" } as const;
+
+/** What follows a number: `1 goal`, `2 goals`. */
+export const some = (count: number, name: keyof typeof singulars): string =>
+  plurals.select(count) === "one" ? t(singulars[name]) : t(name).toLowerCase();
