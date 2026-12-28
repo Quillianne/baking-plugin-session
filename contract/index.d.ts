@@ -1,0 +1,190 @@
+/** The values of the `baking.session` contract. Times are in milliseconds since 1970. */
+
+export type Result = "win" | "loss";
+
+/** How a match ended on this PC. */
+export type Ending =
+  /** One team won. */
+  | "finished"
+  /** The game stopped it, with no winner. */
+  | "cancelled"
+  /** The player left before the end. */
+  | "left"
+  /** BakingCore or the game stopped before the end. */
+  | "interrupted";
+
+export interface PlayerNumbers {
+  score: number;
+  goals: number;
+  assists: number;
+  saves: number;
+  shots: number;
+  demos: number;
+  touches: number;
+}
+
+/** Totals over several matches. The first ones are those of the player. */
+export interface Numbers extends PlayerNumbers {
+  matches: number;
+  /** Matches without a winner count in neither. */
+  wins: number;
+  losses: number;
+  /** Matches where the player was the best of the winning team. */
+  mvps: number;
+  overtimes: number;
+  /** Goals of the player's team, and of the opponents. */
+  goalsFor: number;
+  goalsAgainst: number;
+  /** Time played, in seconds. */
+  seconds: number;
+  /** In km/h. `null` without a goal of the player. */
+  fastestGoal: number | null;
+}
+
+/** The last results, when they are all the same. */
+export interface Streak {
+  result: Result;
+  count: number;
+}
+
+export interface MatchSummary {
+  id: number;
+  session: number;
+  startedAt: number;
+  endedAt: number;
+  arena: string;
+  /** As numbered by the game. */
+  playlist: number | null;
+  online: boolean;
+  /** Players in the largest team. */
+  teamSize: number;
+  overtime: boolean;
+  seconds: number;
+  ending: Ending;
+  score: { blue: number; orange: number };
+  /** Team of the player: 0 for blue, 1 for orange, `null` for a spectator. */
+  team: number | null;
+  /** `null` without a winner, or for a spectator. */
+  result: Result | null;
+  /** The user chose the result. */
+  corrected: boolean;
+  /** Counts in the numbers: watched matches never do. */
+  counted: boolean;
+  /** What the player did. `null` for a spectator. */
+  me: (PlayerNumbers & { mvp: boolean }) | null;
+}
+
+export interface Match extends MatchSummary {
+  /** Recorded from the middle: earlier goals are unknown. */
+  partial: boolean;
+  /** Team that won: 0 for blue, 1 for orange. */
+  winner: number | null;
+  players: MatchPlayer[];
+  goals: MatchGoal[];
+}
+
+export interface MatchPlayer extends PlayerNumbers {
+  /** To find this player again with `player`. `null` for a bot. */
+  id: string | null;
+  name: string;
+  team: number | null;
+  me: boolean;
+  /** Left before the end. */
+  left: boolean;
+  /** Other actions, such as an epic save, as named by the game. */
+  actions: { stat: string; label: string; count: number }[];
+}
+
+export interface MatchGoal {
+  /** Time shown by the game's clock, which goes up in overtime. */
+  clock: number;
+  overtime: boolean;
+  team: number | null;
+  scorer: string | null;
+  assister: string | null;
+  /** In km/h. */
+  speed: number;
+  /** Scored by the player. */
+  mine: boolean;
+}
+
+/** Published as `current`. */
+export interface Current {
+  /** `null` until the first match of a new session. */
+  session: { id: number; startedAt: number } | null;
+  numbers: Numbers;
+  streak: Streak | null;
+  /** The last matches that count, up to 20, the most recent first. */
+  recent: MatchSummary[];
+}
+
+export interface Session {
+  id: number;
+  startedAt: number;
+  endedAt: number;
+  numbers: Numbers;
+}
+
+/** Which matches to take. Everything is optional. */
+export interface Filter {
+  /** Started at this time or later. */
+  from?: number;
+  /** Started before this time. */
+  to?: number;
+  session?: number;
+  playlist?: number | null;
+  arena?: string;
+  teamSize?: number;
+  result?: Result;
+  /** Identifier of someone who was in the match. */
+  player?: string;
+}
+
+/** Published as `settings`. */
+export interface Settings {
+  /** Hours without a match after which a new session begins. */
+  pauseHours: number;
+  /** Count matches that are not online, such as those against bots. */
+  countOffline: boolean;
+}
+
+/** Someone met in a match. */
+export interface Met {
+  id: string;
+  /** The last one known. */
+  name: string;
+  lastSeenAt: number;
+  /** In the player's team. */
+  together: { matches: number; wins: number; losses: number };
+  /** In the other team. Wins are still those of the player. */
+  against: { matches: number; wins: number; losses: number };
+}
+
+export type GroupBy = "playlist" | "arena" | "teamSize" | "day";
+
+export interface Group {
+  /** The playlist, arena or size, or the day such as `2026-12-28`. */
+  key: string | number | null;
+  numbers: Numbers;
+}
+
+/** What each function of `baking.session@1` receives and gives. */
+export interface Functions {
+  numbers: [Filter | null, { numbers: Numbers; streak: Streak | null }];
+  matches: [
+    (Filter & { limit?: number; before?: number }) | null,
+    { matches: MatchSummary[]; more: boolean },
+  ];
+  match: [{ id: number }, Match | null];
+  sessions: [{ limit?: number; before?: number } | null, { sessions: Session[]; more: boolean }];
+  groups: [{ by: GroupBy; filter?: Filter }, Group[]];
+  players: [
+    { search?: string; limit?: number; offset?: number } | null,
+    { players: Met[]; more: boolean },
+  ];
+  player: [{ id: string }, Met | null];
+  startSession: [null, null];
+  setResult: [{ id: number; result: Result | null }, null];
+  deleteMatch: [{ id: number }, null];
+  configure: [Partial<Settings>, null];
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@bakingcore/session",
+  "version": "1.0.0",
+  "description": "Types of the match history and statistics of BakingCore",
+  "license": "MIT",
+  "author": "Quillianne",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    }
+  },
+  "files": ["index.d.ts", "session.json"]
+}

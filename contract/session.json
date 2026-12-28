@@ -1,0 +1,746 @@
+{
+  "name": "baking.session",
+  "version": "1.0",
+  "description": "The matches played, and their statistics.",
+  "data": {
+    "current": {
+      "description": "The session under way. It changes as soon as a match ends.",
+      "type": "object",
+      "required": ["session", "numbers", "streak", "recent"],
+      "properties": {
+        "session": {
+          "description": "Null until the first match of a new session.",
+          "type": ["object", "null"],
+          "required": ["id", "startedAt"],
+          "properties": {
+            "id": { "type": "integer" },
+            "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" }
+          }
+        },
+        "numbers": {
+          "type": "object",
+          "required": [
+            "matches",
+            "wins",
+            "losses",
+            "score",
+            "goals",
+            "assists",
+            "saves",
+            "shots",
+            "demos",
+            "touches",
+            "mvps",
+            "overtimes",
+            "goalsFor",
+            "goalsAgainst",
+            "seconds",
+            "fastestGoal"
+          ],
+          "properties": {
+            "matches": { "type": "integer" },
+            "wins": { "type": "integer" },
+            "losses": { "type": "integer" },
+            "score": { "type": "integer" },
+            "goals": { "type": "integer" },
+            "assists": { "type": "integer" },
+            "saves": { "type": "integer" },
+            "shots": { "type": "integer" },
+            "demos": { "type": "integer" },
+            "touches": { "type": "integer" },
+            "mvps": {
+              "description": "Matches where the player was the best of the winning team.",
+              "type": "integer"
+            },
+            "overtimes": { "type": "integer" },
+            "goalsFor": { "description": "Goals of the player's team.", "type": "integer" },
+            "goalsAgainst": { "description": "Goals of the opponents.", "type": "integer" },
+            "seconds": { "description": "Time played.", "type": "integer" },
+            "fastestGoal": {
+              "description": "In km/h. Null without a goal of the player.",
+              "type": ["number", "null"]
+            }
+          }
+        },
+        "streak": {
+          "description": "The last results, when they are all the same.",
+          "type": ["object", "null"],
+          "required": ["result", "count"],
+          "properties": { "result": { "enum": ["win", "loss"] }, "count": { "type": "integer" } }
+        },
+        "recent": {
+          "description": "The last matches that count, the most recent first.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "session",
+              "startedAt",
+              "endedAt",
+              "arena",
+              "playlist",
+              "online",
+              "teamSize",
+              "overtime",
+              "seconds",
+              "ending",
+              "score",
+              "team",
+              "result",
+              "corrected",
+              "counted",
+              "me"
+            ],
+            "properties": {
+              "id": { "type": "integer" },
+              "session": { "type": "integer" },
+              "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+              "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+              "arena": { "type": "string" },
+              "playlist": { "description": "As numbered by the game.", "type": ["integer", "null"] },
+              "online": { "type": "boolean" },
+              "teamSize": { "description": "Players in the largest team.", "type": "integer" },
+              "overtime": { "type": "boolean" },
+              "seconds": { "description": "Time played.", "type": "integer" },
+              "ending": { "enum": ["finished", "cancelled", "left", "interrupted"] },
+              "score": {
+                "type": "object",
+                "required": ["blue", "orange"],
+                "properties": { "blue": { "type": "integer" }, "orange": { "type": "integer" } }
+              },
+              "team": {
+                "description": "Team of the player: 0 for blue, 1 for orange, null for a spectator.",
+                "type": ["integer", "null"]
+              },
+              "result": { "enum": ["win", "loss", null] },
+              "corrected": { "description": "The user chose the result.", "type": "boolean" },
+              "counted": { "description": "Counts in the numbers.", "type": "boolean" },
+              "me": {
+                "description": "What the player did. Null for a spectator.",
+                "type": ["object", "null"],
+                "required": ["score", "goals", "assists", "saves", "shots", "demos", "touches", "mvp"],
+                "properties": {
+                  "score": { "type": "integer" },
+                  "goals": { "type": "integer" },
+                  "assists": { "type": "integer" },
+                  "saves": { "type": "integer" },
+                  "shots": { "type": "integer" },
+                  "demos": { "type": "integer" },
+                  "touches": { "type": "integer" },
+                  "mvp": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "revision": { "description": "Goes up when anything in the history changes.", "type": "integer" },
+    "settings": {
+      "type": "object",
+      "required": ["pauseHours", "countOffline"],
+      "properties": {
+        "pauseHours": {
+          "description": "Hours without a match after which a new session begins.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "countOffline": { "description": "Count matches that are not online.", "type": "boolean" }
+      }
+    }
+  },
+  "functions": {
+    "numbers": {
+      "description": "Totals over the matches that count.",
+      "scene": true,
+      "input": {
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "description": "Milliseconds since 1970.", "type": "integer" },
+          "to": { "description": "Milliseconds since 1970.", "type": "integer" },
+          "session": { "type": "integer" },
+          "playlist": { "type": ["integer", "null"] },
+          "arena": { "type": "string" },
+          "teamSize": { "type": "integer" },
+          "result": { "enum": ["win", "loss"] },
+          "player": { "description": "Identifier of someone who was in the match.", "type": "string" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["numbers", "streak"],
+        "properties": {
+          "numbers": {
+            "type": "object",
+            "required": [
+              "matches",
+              "wins",
+              "losses",
+              "score",
+              "goals",
+              "assists",
+              "saves",
+              "shots",
+              "demos",
+              "touches",
+              "mvps",
+              "overtimes",
+              "goalsFor",
+              "goalsAgainst",
+              "seconds",
+              "fastestGoal"
+            ],
+            "properties": {
+              "matches": { "type": "integer" },
+              "wins": { "type": "integer" },
+              "losses": { "type": "integer" },
+              "score": { "type": "integer" },
+              "goals": { "type": "integer" },
+              "assists": { "type": "integer" },
+              "saves": { "type": "integer" },
+              "shots": { "type": "integer" },
+              "demos": { "type": "integer" },
+              "touches": { "type": "integer" },
+              "mvps": {
+                "description": "Matches where the player was the best of the winning team.",
+                "type": "integer"
+              },
+              "overtimes": { "type": "integer" },
+              "goalsFor": { "description": "Goals of the player's team.", "type": "integer" },
+              "goalsAgainst": { "description": "Goals of the opponents.", "type": "integer" },
+              "seconds": { "description": "Time played.", "type": "integer" },
+              "fastestGoal": {
+                "description": "In km/h. Null without a goal of the player.",
+                "type": ["number", "null"]
+              }
+            }
+          },
+          "streak": {
+            "description": "The last results, when they are all the same.",
+            "type": ["object", "null"],
+            "required": ["result", "count"],
+            "properties": { "result": { "enum": ["win", "loss"] }, "count": { "type": "integer" } }
+          }
+        }
+      }
+    },
+    "matches": {
+      "description": "Matches, the most recent first. `before` is the last identifier already received.",
+      "input": {
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+          "from": { "description": "Milliseconds since 1970.", "type": "integer" },
+          "to": { "description": "Milliseconds since 1970.", "type": "integer" },
+          "session": { "type": "integer" },
+          "playlist": { "type": ["integer", "null"] },
+          "arena": { "type": "string" },
+          "teamSize": { "type": "integer" },
+          "result": { "enum": ["win", "loss"] },
+          "player": { "description": "Identifier of someone who was in the match.", "type": "string" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
+          "before": { "type": "integer" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["matches", "more"],
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "session",
+                "startedAt",
+                "endedAt",
+                "arena",
+                "playlist",
+                "online",
+                "teamSize",
+                "overtime",
+                "seconds",
+                "ending",
+                "score",
+                "team",
+                "result",
+                "corrected",
+                "counted",
+                "me"
+              ],
+              "properties": {
+                "id": { "type": "integer" },
+                "session": { "type": "integer" },
+                "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+                "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+                "arena": { "type": "string" },
+                "playlist": { "description": "As numbered by the game.", "type": ["integer", "null"] },
+                "online": { "type": "boolean" },
+                "teamSize": { "description": "Players in the largest team.", "type": "integer" },
+                "overtime": { "type": "boolean" },
+                "seconds": { "description": "Time played.", "type": "integer" },
+                "ending": { "enum": ["finished", "cancelled", "left", "interrupted"] },
+                "score": {
+                  "type": "object",
+                  "required": ["blue", "orange"],
+                  "properties": { "blue": { "type": "integer" }, "orange": { "type": "integer" } }
+                },
+                "team": {
+                  "description": "Team of the player: 0 for blue, 1 for orange, null for a spectator.",
+                  "type": ["integer", "null"]
+                },
+                "result": { "enum": ["win", "loss", null] },
+                "corrected": { "description": "The user chose the result.", "type": "boolean" },
+                "counted": { "description": "Counts in the numbers.", "type": "boolean" },
+                "me": {
+                  "description": "What the player did. Null for a spectator.",
+                  "type": ["object", "null"],
+                  "required": ["score", "goals", "assists", "saves", "shots", "demos", "touches", "mvp"],
+                  "properties": {
+                    "score": { "type": "integer" },
+                    "goals": { "type": "integer" },
+                    "assists": { "type": "integer" },
+                    "saves": { "type": "integer" },
+                    "shots": { "type": "integer" },
+                    "demos": { "type": "integer" },
+                    "touches": { "type": "integer" },
+                    "mvp": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "more": { "type": "boolean" }
+        }
+      }
+    },
+    "match": {
+      "description": "Everything about a match, or null.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "integer" } }
+      },
+      "output": {
+        "type": ["object", "null"],
+        "required": [
+          "id",
+          "session",
+          "startedAt",
+          "endedAt",
+          "arena",
+          "playlist",
+          "online",
+          "teamSize",
+          "overtime",
+          "seconds",
+          "ending",
+          "score",
+          "team",
+          "result",
+          "corrected",
+          "counted",
+          "me",
+          "partial",
+          "winner",
+          "players",
+          "goals"
+        ],
+        "properties": {
+          "id": { "type": "integer" },
+          "session": { "type": "integer" },
+          "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+          "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+          "arena": { "type": "string" },
+          "playlist": { "description": "As numbered by the game.", "type": ["integer", "null"] },
+          "online": { "type": "boolean" },
+          "teamSize": { "description": "Players in the largest team.", "type": "integer" },
+          "overtime": { "type": "boolean" },
+          "seconds": { "description": "Time played.", "type": "integer" },
+          "ending": { "enum": ["finished", "cancelled", "left", "interrupted"] },
+          "score": {
+            "type": "object",
+            "required": ["blue", "orange"],
+            "properties": { "blue": { "type": "integer" }, "orange": { "type": "integer" } }
+          },
+          "team": {
+            "description": "Team of the player: 0 for blue, 1 for orange, null for a spectator.",
+            "type": ["integer", "null"]
+          },
+          "result": { "enum": ["win", "loss", null] },
+          "corrected": { "description": "The user chose the result.", "type": "boolean" },
+          "counted": { "description": "Counts in the numbers.", "type": "boolean" },
+          "me": {
+            "description": "What the player did. Null for a spectator.",
+            "type": ["object", "null"],
+            "required": ["score", "goals", "assists", "saves", "shots", "demos", "touches", "mvp"],
+            "properties": {
+              "score": { "type": "integer" },
+              "goals": { "type": "integer" },
+              "assists": { "type": "integer" },
+              "saves": { "type": "integer" },
+              "shots": { "type": "integer" },
+              "demos": { "type": "integer" },
+              "touches": { "type": "integer" },
+              "mvp": { "type": "boolean" }
+            }
+          },
+          "partial": {
+            "description": "Recorded from the middle: earlier goals are unknown.",
+            "type": "boolean"
+          },
+          "winner": { "type": ["integer", "null"] },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "team",
+                "me",
+                "left",
+                "score",
+                "goals",
+                "assists",
+                "saves",
+                "shots",
+                "demos",
+                "touches",
+                "actions"
+              ],
+              "properties": {
+                "id": { "type": ["string", "null"] },
+                "name": { "type": "string" },
+                "team": { "type": ["integer", "null"] },
+                "me": { "type": "boolean" },
+                "left": { "description": "Left before the end.", "type": "boolean" },
+                "score": { "type": "integer" },
+                "goals": { "type": "integer" },
+                "assists": { "type": "integer" },
+                "saves": { "type": "integer" },
+                "shots": { "type": "integer" },
+                "demos": { "type": "integer" },
+                "touches": { "type": "integer" },
+                "actions": {
+                  "description": "Other actions, as named by the game.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["stat", "label", "count"],
+                    "properties": {
+                      "stat": { "type": "string" },
+                      "label": { "type": "string" },
+                      "count": { "type": "integer" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "goals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["clock", "overtime", "team", "scorer", "assister", "speed", "mine"],
+              "properties": {
+                "clock": { "type": "integer" },
+                "overtime": { "type": "boolean" },
+                "team": { "type": ["integer", "null"] },
+                "scorer": { "type": ["string", "null"] },
+                "assister": { "type": ["string", "null"] },
+                "speed": { "description": "In km/h.", "type": "number" },
+                "mine": { "type": "boolean" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sessions": {
+      "description": "Sessions, the most recent first. `before` is the last identifier already received.",
+      "input": {
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+          "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
+          "before": { "type": "integer" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["sessions", "more"],
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "startedAt", "endedAt", "numbers"],
+              "properties": {
+                "id": { "type": "integer" },
+                "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+                "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+                "numbers": {
+                  "type": "object",
+                  "required": [
+                    "matches",
+                    "wins",
+                    "losses",
+                    "score",
+                    "goals",
+                    "assists",
+                    "saves",
+                    "shots",
+                    "demos",
+                    "touches",
+                    "mvps",
+                    "overtimes",
+                    "goalsFor",
+                    "goalsAgainst",
+                    "seconds",
+                    "fastestGoal"
+                  ],
+                  "properties": {
+                    "matches": { "type": "integer" },
+                    "wins": { "type": "integer" },
+                    "losses": { "type": "integer" },
+                    "score": { "type": "integer" },
+                    "goals": { "type": "integer" },
+                    "assists": { "type": "integer" },
+                    "saves": { "type": "integer" },
+                    "shots": { "type": "integer" },
+                    "demos": { "type": "integer" },
+                    "touches": { "type": "integer" },
+                    "mvps": {
+                      "description": "Matches where the player was the best of the winning team.",
+                      "type": "integer"
+                    },
+                    "overtimes": { "type": "integer" },
+                    "goalsFor": { "description": "Goals of the player's team.", "type": "integer" },
+                    "goalsAgainst": { "description": "Goals of the opponents.", "type": "integer" },
+                    "seconds": { "description": "Time played.", "type": "integer" },
+                    "fastestGoal": {
+                      "description": "In km/h. Null without a goal of the player.",
+                      "type": ["number", "null"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "more": { "type": "boolean" }
+        }
+      }
+    },
+    "groups": {
+      "description": "Totals for each playlist, arena, team size or day.",
+      "input": {
+        "type": "object",
+        "required": ["by"],
+        "additionalProperties": false,
+        "properties": {
+          "by": { "enum": ["playlist", "arena", "teamSize", "day"] },
+          "filter": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": { "description": "Milliseconds since 1970.", "type": "integer" },
+              "to": { "description": "Milliseconds since 1970.", "type": "integer" },
+              "session": { "type": "integer" },
+              "playlist": { "type": ["integer", "null"] },
+              "arena": { "type": "string" },
+              "teamSize": { "type": "integer" },
+              "result": { "enum": ["win", "loss"] },
+              "player": { "description": "Identifier of someone who was in the match.", "type": "string" }
+            }
+          }
+        }
+      },
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["key", "numbers"],
+          "properties": {
+            "key": { "type": ["string", "integer", "null"] },
+            "numbers": {
+              "type": "object",
+              "required": [
+                "matches",
+                "wins",
+                "losses",
+                "score",
+                "goals",
+                "assists",
+                "saves",
+                "shots",
+                "demos",
+                "touches",
+                "mvps",
+                "overtimes",
+                "goalsFor",
+                "goalsAgainst",
+                "seconds",
+                "fastestGoal"
+              ],
+              "properties": {
+                "matches": { "type": "integer" },
+                "wins": { "type": "integer" },
+                "losses": { "type": "integer" },
+                "score": { "type": "integer" },
+                "goals": { "type": "integer" },
+                "assists": { "type": "integer" },
+                "saves": { "type": "integer" },
+                "shots": { "type": "integer" },
+                "demos": { "type": "integer" },
+                "touches": { "type": "integer" },
+                "mvps": {
+                  "description": "Matches where the player was the best of the winning team.",
+                  "type": "integer"
+                },
+                "overtimes": { "type": "integer" },
+                "goalsFor": { "description": "Goals of the player's team.", "type": "integer" },
+                "goalsAgainst": { "description": "Goals of the opponents.", "type": "integer" },
+                "seconds": { "description": "Time played.", "type": "integer" },
+                "fastestGoal": {
+                  "description": "In km/h. Null without a goal of the player.",
+                  "type": ["number", "null"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "players": {
+      "description": "Players met, the most recent first.",
+      "input": {
+        "type": ["object", "null"],
+        "additionalProperties": false,
+        "properties": {
+          "search": { "type": "string" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
+          "offset": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["players", "more"],
+        "properties": {
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "name", "lastSeenAt", "together", "against"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "lastSeenAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+                "together": {
+                  "description": "In the player's team.",
+                  "type": "object",
+                  "required": ["matches", "wins", "losses"],
+                  "properties": {
+                    "matches": { "type": "integer" },
+                    "wins": { "type": "integer" },
+                    "losses": { "type": "integer" }
+                  }
+                },
+                "against": {
+                  "description": "In the other team.",
+                  "type": "object",
+                  "required": ["matches", "wins", "losses"],
+                  "properties": {
+                    "matches": { "type": "integer" },
+                    "wins": { "type": "integer" },
+                    "losses": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          },
+          "more": { "type": "boolean" }
+        }
+      }
+    },
+    "player": {
+      "description": "What happened with a player, or null if they were never met.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "string" } }
+      },
+      "output": {
+        "type": ["object", "null"],
+        "required": ["id", "name", "lastSeenAt", "together", "against"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "lastSeenAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+          "together": {
+            "description": "In the player's team.",
+            "type": "object",
+            "required": ["matches", "wins", "losses"],
+            "properties": {
+              "matches": { "type": "integer" },
+              "wins": { "type": "integer" },
+              "losses": { "type": "integer" }
+            }
+          },
+          "against": {
+            "description": "In the other team.",
+            "type": "object",
+            "required": ["matches", "wins", "losses"],
+            "properties": {
+              "matches": { "type": "integer" },
+              "wins": { "type": "integer" },
+              "losses": { "type": "integer" }
+            }
+          }
+        }
+      }
+    },
+    "startSession": {
+      "description": "Begins a new session, with the match under way if there is one.",
+      "output": { "type": "null" }
+    },
+    "setResult": {
+      "description": "Corrects the result of a match, for instance one that was left before the end.",
+      "input": {
+        "type": "object",
+        "required": ["id", "result"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "integer" }, "result": { "enum": ["win", "loss", null] } }
+      },
+      "output": { "type": "null" }
+    },
+    "deleteMatch": {
+      "description": "Removes a match from the history.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "integer" } }
+      },
+      "output": { "type": "null" }
+    },
+    "configure": {
+      "description": "Changes some settings.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pauseHours": { "type": "number", "minimum": 0.5, "maximum": 48 },
+          "countOffline": { "type": "boolean" }
+        }
+      },
+      "output": { "type": "null" }
+    }
+  }
+}
