@@ -1,0 +1,108 @@
+<script lang="ts">
+  import Dialog from "./Dialog.svelte";
+  import Empty from "./Empty.svelte";
+  import { countMatches, day, time, winRate } from "./format.ts";
+  import { Asked, type History } from "./history.svelte.ts";
+  import { t } from "./language.ts";
+  import MatchRow from "./MatchRow.svelte";
+  import Problem from "./Problem.svelte";
+  import Tiles from "./Tiles.svelte";
+
+  const { history, open }: { history: History; open: (id: number) => void } = $props();
+
+  let asking = $state(false);
+  const current = $derived(history.current);
+  const today = $derived(
+    current?.session && new Date(current.session.startedAt).toDateString() === new Date().toDateString(),
+  );
+
+  // Watched and offline matches too, which `recent` leaves out.
+  const matches = new Asked(async () => {
+    void history.revision;
+    const session = history.current?.session;
+    return session ? (await history.call("matches", { session: session.id, limit: 200 })).matches : [];
+  });
+</script>
+
+{#if current && !current.session}
+  <Empty title={t("noSession")} help={t("noSessionHelp")} />
+{:else if current?.session}
+  {const { numbers, streak } = $derived(current)}
+  {const session = $derived(current.session)}
+  <div class="stack">
+    <section class="card">
+      <div class="record">
+        <p><strong class="good">{numbers.wins}</strong> <span>{t("wins")}</span></p>
+        <p><strong class="bad">{numbers.losses}</strong> <span>{t("losses")}</span></p>
+        <p><strong>{winRate(numbers)}</strong> <span>{t("winRate")}</span></p>
+      </div>
+      <div class="about">
+        <button class="plain" onclick={() => (asking = true)}>{t("newSession")}</button>
+        <p class="soft">
+          {t("since", {
+            time: today ? time(session.startedAt) : `${day(session.startedAt)}, ${time(session.startedAt)}`,
+          })} · {countMatches(numbers.matches)}
+        </p>
+        {#if streak && streak.count > 1}
+          <p class={streak.result === "win" ? "good" : "bad"}>
+            {t(streak.result === "win" ? "winStreak" : "lossStreak", { n: streak.count })}
+          </p>
+        {/if}
+      </div>
+    </section>
+    <Tiles {numbers} />
+    <Problem message={matches.error} />
+    {#if matches.value?.length}
+      <section class="card list">
+        {#each matches.value as match (match.id)}<MatchRow {match} {open} />{/each}
+      </section>
+    {/if}
+  </div>
+{/if}
+
+{#if asking}
+  <Dialog
+    title={t("newSessionAsk")}
+    help={t("newSessionHelp")}
+    action={t("begin")}
+    confirm={() => void history.call("startSession", null)}
+    close={() => (asking = false)}
+  />
+{/if}
+
+<style>
+  section:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    padding: 24px;
+  }
+  .record {
+    display: flex;
+    gap: 40px;
+  }
+  .record p {
+    display: grid;
+    gap: 4px;
+  }
+  .record strong {
+    font: 700 64px/0.9 var(--title);
+  }
+  .record span {
+    color: var(--soft);
+  }
+  .about {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    text-align: right;
+  }
+  .about button {
+    margin-bottom: 8px;
+  }
+  .list {
+    padding: 8px;
+  }
+</style>

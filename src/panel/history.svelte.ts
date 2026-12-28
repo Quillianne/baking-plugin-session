@@ -1,0 +1,49 @@
+import type { Baking } from "@bakingcore/sdk";
+import { untrack } from "svelte";
+import type { Current, Functions, Settings } from "../../contract/index.d.ts";
+import { SESSION } from "../shared/contract.ts";
+
+/** What the process of the plugin knows. */
+export class History {
+  current = $state.raw<Current>();
+  settings = $state.raw<Settings>();
+  /** Changes with the history: whatever reads it asks again. */
+  revision = $state(0);
+  readonly #baking: Baking;
+
+  constructor(baking: Baking) {
+    this.#baking = baking;
+    baking.watch<Current>(`${SESSION}/current`, (current) => (this.current = current));
+    baking.watch<Settings>(`${SESSION}/settings`, (settings) => (this.settings = settings));
+    baking.watch<number>(`${SESSION}/revision`, (revision) => (this.revision = revision));
+  }
+
+  call<N extends keyof Functions>(name: N, input: Functions[N][0]): Promise<Functions[N][1]> {
+    return this.#baking.call(`${SESSION}/${name}`, input);
+  }
+}
+
+/** A value asked for again each time something it reads changes. */
+export class Asked<T> {
+  /** The previous value stays until the next one is there. */
+  value = $state.raw<T>();
+  error = $state<string>();
+
+  constructor(ask: () => Promise<T>) {
+    let last = 0;
+    $effect(() => {
+      const turn = ++last;
+      ask().then(
+        (value) => {
+          if (turn !== last) return;
+          this.value = value;
+          this.error = undefined;
+        },
+        (error: unknown) => {
+          if (turn === last) this.error = error instanceof Error ? error.message : String(error);
+        },
+      );
+      return () => untrack(() => last++);
+    });
+  }
+}

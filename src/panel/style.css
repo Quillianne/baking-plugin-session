@@ -1,0 +1,188 @@
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-500.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow/latin-ext-400.css";
+@import "@fontsource/barlow/latin-ext-600.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+@import "@fontsource/barlow-condensed/latin-ext-600.css";
+
+/* The colours of the app. */
+:root {
+  color-scheme: light;
+  --ground: #fbf7f0;
+  --surface: #ffffff;
+  --raised: #f4ecdf;
+  --line: #e2d6c4;
+  --text: #2a211b;
+  --soft: #6d6055;
+  --accent: #eeb040;
+  --on-accent: #261a05;
+  --good: #24733a;
+  --bad: #b3321d;
+  --blue: #1b64be;
+  --orange: #b4500f;
+  --title: "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ground: #181412;
+    --surface: #231d1a;
+    --raised: #2e2723;
+    --line: #3a322d;
+    --text: #f6efe7;
+    --soft: #b9ada1;
+    --accent: #f2b84b;
+    --good: #7fcf8f;
+    --bad: #ff8f7d;
+    --blue: #6aabf1;
+    --orange: #f2935a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font: 400 15px/1.5 Barlow, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h2 {
+  font: 600 21px/1.2 var(--title);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button.plain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+button.plain:hover {
+  border-color: var(--soft);
+}
+
+button.plain.main {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+button.plain.danger {
+  color: var(--bad);
+}
+
+input:not([type="checkbox"]),
+select {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.good {
+  color: var(--good);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.stack {
+  display: grid;
+  gap: 16px;
+  /* Long names must be cut, not widen the page. */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  padding: 6px 10px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+
+td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+th:first-child,
+td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
