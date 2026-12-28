@@ -1,0 +1,22 @@
+{
+  "id": "baking.session",
+  "name": "Session",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "Keeps your matches on this PC and shows your statistics.",
+  "author": "Quillianne",
+  "license": "GPL-3.0-or-later",
+  "access": {
+    "files": "Keeps the history of your matches, with the names of the players, in its own folder. Nothing leaves this PC."
+  },
+  "logic": { "node": "dist/main.js" },
+  "web": "dist/web",
+  "pages": {
+    "history": { "kind": "panel", "title": "Session", "file": "panel.html" }
+  },
+  "provides": ["contract/session.json"],
+  "compiled": {
+    "vendor/bakingcore-sdk-0.1.0.tgz": "The BakingCore SDK, not on npm yet",
+    "vendor/bakingcore-overlay-1.0.0.tgz": "The types of overlay elements, not on npm yet"
+  }
+}
