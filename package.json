@@ -1,0 +1,35 @@
+{
+  "name": "baking-plugin-session",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Match history and statistics for BakingCore",
+  "license": "GPL-3.0-or-later",
+  "author": "Quillianne",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "check": "svelte-check --threshold warning",
+    "test": "vitest run",
+    "build": "vite build && vite build --mode logic",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@bakingcore/overlay": "file:vendor/bakingcore-overlay-1.0.0.tgz",
+    "@bakingcore/sdk": "file:vendor/bakingcore-sdk-0.1.0.tgz",
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^22.20.8",
+    "ajv": "^8.21.0",
+    "happy-dom": "^21.0.4",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
