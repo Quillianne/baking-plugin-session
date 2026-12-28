@@ -1,0 +1,65 @@
+import { expect, test } from "./setup.ts";
+
+/** Short matches, so that several fit in a test. */
+test.use({ scenario: { matchSeconds: 60, steps: [{ at: 10, do: "goal", team: 0 }] } });
+
+test("shows the session, which follows the matches", async ({ app, page }) => {
+  await page.goto(app.panel);
+  await app.matches(2);
+  const rows = page.getByRole("button", { name: /Ranked 2v2/ });
+  await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(2);
+  await expect(page.getByRole("strong").filter({ hasText: "100%" })).toBeVisible();
+
+  await page.getByRole("button", { name: "New session" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Begin" }).click();
+  await expect.poll(async () => (await app.call("sessions", null)).sessions.length).toBe(2);
+});
+
+test("opens a match, corrects it and deletes it", async ({ app, page }) => {
+  const id = (await app.matches(1)).at(-1)?.id ?? 0;
+  await page.goto(app.panel);
+  await page.getByRole("button", { name: "History" }).click();
+  await page.getByRole("button", { name: /Ranked 2v2/ }).last().click();
+  await expect(page.getByRole("cell", { name: "Croissant" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Loss" }).click();
+  await expect(page.getByRole("button", { name: "Loss" })).toHaveAttribute("aria-pressed", "true");
+  expect(await app.call("match", { id })).toMatchObject({ result: "loss", corrected: true });
+
+  await page.getByRole("button", { name: "Delete this match" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("button", { name: "Delete this match" })).toBeHidden();
+  expect(await app.call("match", { id })).toBeNull();
+});
+
+test("goes from a player to their matches", async ({ app, page }) => {
+  await app.matches(1);
+  await page.goto(app.panel);
+  await page.getByRole("button", { name: "Players" }).click();
+  await page.getByRole("searchbox").fill("pret");
+  await expect(page.getByRole("row")).toHaveCount(2);
+  await page.getByRole("button", { name: "Pretzel" }).click();
+  await expect(page.getByRole("button", { name: /With Pretzel/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ranked 2v2/ }).first()).toBeVisible();
+  await page.getByLabel("Result", { exact: true }).selectOption("loss");
+  await expect(page.getByText("No match fits these filters")).toBeVisible();
+});
+
+test("draws the statistics", async ({ app, page }) => {
+  await app.matches(1);
+  await page.goto(app.panel);
+  await page.getByRole("button", { name: "Statistics" }).click();
+  await expect(page.getByRole("img", { name: /Wins \d+, Losses 0/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "DFH Stadium" })).toBeVisible();
+});
+
+test("keeps the settings", async ({ app, page }) => {
+  await page.goto(app.panel);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByLabel("Begin a new session after").fill("2.5");
+  await page.getByLabel("Count offline matches").check();
+  await page.reload();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByLabel("Begin a new session after")).toHaveValue("2.5");
+  await expect(page.getByLabel("Count offline matches")).toBeChecked();
+});
