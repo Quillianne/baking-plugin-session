@@ -1,0 +1,94 @@
+# Session
+
+A plugin for [BakingCore](https://github.com/Quillianne/BakingCore) that keeps
+your matches on your PC and shows your statistics.
+
+![Statistics of an invented history](docs/statistics.png)
+
+- **Session**: wins, losses and averages since you began to play. A new one
+  begins after a long pause, or when you ask.
+- **History**: every match, with its players and its goals. A wrong result can be
+  corrected.
+- **Statistics**: by period, mode and arena.
+- **Players**: those you met, with your results with them and against them.
+- **Overlays**: two elements for the overlay plugin, the numbers of the session
+  and the last results.
+
+Nothing leaves your PC. The history is in `history.sqlite`, in the folder that
+BakingCore gives to the plugin.
+
+## What counts
+
+| Match | In the history | In the numbers |
+| --- | --- | --- |
+| Online | yes | yes |
+| Offline, with bots | yes | if you turn it on |
+| Watched as a spectator | yes | no |
+| Left before the end | yes | yes, without a win or a loss |
+| Free play, training, replay files | no | no |
+
+BakingCore must be open during the match. If it starts in the middle, earlier
+goals are missing from the list, but the score is right.
+
+The game does not give the rank or the MMR, so neither is here.
+
+## For other plugins
+
+The contract is [`baking.session`](contract/session.json), and
+[`index.d.ts`](contract/index.d.ts) describes its values. Add
+`"uses": { "baking.session": "1.0" }` to `baking.json`, then:
+
+```js
+baking.watch("baking.session@1/current", ({ numbers, streak, recent }) => {
+  console.log(`${numbers.wins} - ${numbers.losses}`);
+});
+const { matches } = await baking.call("baking.session@1/matches", { limit: 10 });
+```
+
+| Data | |
+| --- | --- |
+| `current` | The session: numbers, streak and last matches |
+| `revision` | Changes with the history, to know when to ask again |
+| `settings` | What the user chose |
+
+| Function | |
+| --- | --- |
+| `numbers` | Totals, over all matches or some of them. Scenes can call it |
+| `matches`, `match` | The history, and everything about one match |
+| `sessions` | Past sessions |
+| `groups` | Totals by playlist, arena, team size or day |
+| `players`, `player` | The players met |
+| `startSession` | Begins a new session, from a Stream Deck for example |
+| `setResult`, `deleteMatch`, `configure` | Corrections and settings |
+
+## Develop
+
+You need Node.js 22.13 or later, and the `baking` tool of BakingCore. The game is
+not needed.
+
+```sh
+npm ci
+npm run build
+baking dev . --speed 10
+```
+
+To see the elements, add the folder of the overlay plugin to the last command.
+
+| Command | |
+| --- | --- |
+| `npm test` | Tests of the recording, the numbers and the elements |
+| `npm run test:browser` | The plugin in the real BakingCore, with simulated matches |
+| `npm run check` | Types |
+
+| Folder | |
+| --- | --- |
+| `contract` | What the plugin shares, under the MIT licence |
+| `src/logic` | The process: `recorder.ts` follows the game, `store.ts` keeps the history |
+| `src/panel` | The pages in the app |
+| `src/elements` | The elements for overlays. Never rename one: saved scenes refer to it |
+| `vendor` | The BakingCore packages that are not on npm yet |
+
+## Licence
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). The contract is under the
+[MIT licence](contract/LICENSE).
