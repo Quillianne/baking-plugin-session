@@ -92,3 +92,6 @@ command.
 
 GPL-3.0-or-later, see [LICENSE](LICENSE). The contract is under the
 [MIT licence](contract/LICENSE).
+
+The package also has the Barlow font, under the SIL Open Font License, and Svelte, under
+the MIT licence. Their texts are in its folder `dist/web/licenses`.

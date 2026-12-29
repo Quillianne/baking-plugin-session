@@ -3,8 +3,11 @@ import { expect, test } from "./setup.ts";
 test("a played match", async ({ app }) => {
   const match = (await app.matches(1)).at(-1);
   expect(match).toMatchObject({
-    ending: "finished", result: "win", team: 0, score: { blue: 3, orange: 2 }, teamSize: 2, online: true, seconds: 300,
+    ending: "finished", result: "win", team: 0, score: { blue: 3, orange: 2 }, teamSize: 2, online: true,
   });
+  // At this speed, a few seconds go by while the plugin starts.
+  expect(match?.seconds).toBeGreaterThan(270);
+  expect(match?.seconds).toBeLessThanOrEqual(300);
   const details = await app.call("match", { id: match?.id ?? 0 });
   expect(details?.goals).toHaveLength(5);
   expect(details?.players.filter(({ me }) => me)).toHaveLength(1);

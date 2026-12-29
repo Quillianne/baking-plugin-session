@@ -33,6 +33,7 @@ export default defineConfig(({ mode }) => {
       target: "es2022",
       outDir: "../dist/web",
       emptyOutDir: true,
+      license: { fileName: "licenses/code.md" },
       modulePreload: { polyfill: false },
       rolldownOptions: {
         // The app gives the SDK that matches its version.
