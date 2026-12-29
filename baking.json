@@ -17,7 +17,7 @@
   "provides": ["contract/session.json"],
   "extends": [
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "numbers",
         "title": { "en": "Session numbers", "fr": "Chiffres de la session" },
@@ -31,7 +31,7 @@
       }
     },
     {
-      "point": "baking.overlay@1/elements",
+      "point": "baking.overlay-editor@1/elements",
       "entry": {
         "id": "results",
         "title": { "en": "Last results", "fr": "Derniers résultats" },
@@ -47,6 +47,6 @@
   ],
   "compiled": {
     "vendor/bakingcore-sdk-0.1.0.tgz": "The BakingCore SDK, not on npm yet",
-    "vendor/bakingcore-overlay-1.0.0.tgz": "The types of overlay elements, not on npm yet"
+    "vendor/bakingcore-overlay-elements-1.1.0.tgz": "The types of overlay elements, not on npm yet"
   }
 }

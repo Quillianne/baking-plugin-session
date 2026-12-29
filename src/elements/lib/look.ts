@@ -1,6 +1,6 @@
 /** The settings and the little that the elements share. */
 
-import { color, font, number, type ElementContext, type Text, type Values } from "@bakingcore/overlay";
+import { color, font, number, type ElementContext, type Text, type Values } from "@bakingcore/overlay-elements";
 
 export const t = (en: string, fr: string) => ({ en, fr });
 
