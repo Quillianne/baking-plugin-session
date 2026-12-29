@@ -120,7 +120,7 @@ test("is still there the next time", () => {
     const store = new Store(path);
     store.closeOpen();
     expect(store.settings.pauseHours).toBe(2);
-    expect(store.accounts()).toEqual(new Set(["Steam|100|0"]));
+    expect(store.accounts()).toEqual([{ id: "Steam|100|0", name: "Me", matches: 2 }]);
     expect(store.matches({}, 10).matches.map(({ ending }) => ending)).toEqual(["interrupted", "finished"]);
     store.close();
   } finally {

@@ -185,7 +185,7 @@ describe("after a cut", () => {
     expect(game.last?.ending).toBe("interrupted");
   });
 
-  test("following another game and coming back gives two matches", () => {
+  test("moving to another game and coming back gives two matches", () => {
     const game = new Game();
     game.open("A").kickOff().play(20);
     const first = game.match;
@@ -203,7 +203,7 @@ test("a match removed while it is played does not come back", () => {
   const game = new Game();
   game.open("A").kickOff().play(20).end(0);
   const id = game.last?.id as number;
-  game.recorder.forget(id);
+  game.recorder.forget("A");
   game.store.deleteMatch(id);
   game.state().leave();
   expect(game.last).toBeNull();

@@ -3,7 +3,7 @@ import { connect } from "@bakingcore/sdk";
 import type { Functions } from "../../contract/index.d.ts";
 import { SESSION } from "../shared/contract.ts";
 import { Recorder } from "./recorder.ts";
-import { Store } from "./store.ts";
+import { LOCAL, Store } from "./store.ts";
 
 const baking = await connect();
 const store = new Store(join(process.env.BAKING_DATA ?? ".", "history.sqlite"));
@@ -29,6 +29,12 @@ function refresh(): void {
   void baking.publish(`${SESSION}/current`, current);
 }
 
+/** The matches under way follow the new choices too. */
+function configured(): void {
+  for (const recorder of recorders.values()) recorder.configured(Date.now());
+  changed();
+}
+
 function handle<N extends keyof Functions>(
   name: N,
   action: (input: Functions[N][0]) => Functions[N][1],
@@ -36,13 +42,42 @@ function handle<N extends keyof Functions>(
   baking.handle<Functions[N][0]>(`${SESSION}/${name}`, action);
 }
 
-const recorder = new Recorder(store, changed);
-baking.game.onState((state) => recorder.onState(state, Date.now()), { maxRate: 10 });
-baking.game.onEvent((event) => recorder.onEvent(event, Date.now()));
-setInterval(() => recorder.tick(Date.now()), 1_000);
+/** One for each PC, since matches can take place at the same time. */
+const recorders = new Map<string, Recorder>();
+function recorderOf(source: string): Recorder {
+  let recorder = recorders.get(source);
+  if (!recorder) {
+    recorder = new Recorder(store, changed, source);
+    recorders.set(source, recorder);
+  }
+  return recorder;
+}
+
+let linked = [LOCAL];
+function publishPcs(): void {
+  void baking.publish(`${SESSION}/pcs`, linked.map((source) => store.pc(source)));
+}
+
+baking.game.onSources((sources) => {
+  linked = sources.map(({ id }) => id);
+  for (const { id, name } of sources) {
+    if (id !== LOCAL && name && store.pc(id).name !== name) store.configurePc(id, { name });
+  }
+  for (const [source, recorder] of recorders) {
+    if (linked.includes(source)) continue;
+    recorder.stop(Date.now());
+    recorders.delete(source);
+  }
+  publishPcs();
+});
+baking.game.onState((state, source) => recorderOf(source).onState(state, Date.now()), { source: "all", maxRate: 10 });
+baking.game.onEvent((event, source) => recorderOf(source).onEvent(event, Date.now()), { source: "all" });
+setInterval(() => {
+  for (const recorder of recorders.values()) recorder.tick(Date.now());
+}, 1_000);
 setInterval(refresh, 30_000);
 baking.onStop(() => {
-  recorder.stop(Date.now());
+  for (const recorder of recorders.values()) recorder.stop(Date.now());
   store.close();
 });
 
@@ -70,7 +105,8 @@ handle("setResult", ({ id, result }) => {
   return null;
 });
 handle("deleteMatch", ({ id }) => {
-  recorder.forget(id);
+  const key = store.keyOf(id);
+  if (key !== null) for (const recorder of recorders.values()) recorder.forget(key);
   store.deleteMatch(id);
   changed();
   return null;
@@ -81,7 +117,20 @@ handle("configure", (settings) => {
   changed();
   return null;
 });
+handle("configurePc", ({ source, ...changes }) => {
+  store.configurePc(source, { ...changes, chosen: true });
+  configured();
+  publishPcs();
+  return null;
+});
+handle("accounts", () => store.accounts());
+handle("removeAccount", ({ id }) => {
+  store.removeAccount(id);
+  configured();
+  return null;
+});
 
 await baking.publish(`${SESSION}/settings`, store.settings);
+publishPcs();
 changed();
 await baking.ready();

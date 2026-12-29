@@ -50,6 +50,8 @@ export interface Streak {
 export interface MatchSummary {
   id: number;
   session: number;
+  /** Name of the other PC that showed it. `null` for this PC. */
+  pc: string | null;
   startedAt: number;
   endedAt: number;
   arena: string;
@@ -148,6 +150,28 @@ export interface Settings {
   countOffline: boolean;
 }
 
+/** Published as `pcs`: this PC, then those that it follows. */
+export interface Pc {
+  /** As given by BakingCore: `local` for this PC. */
+  source: string;
+  /** Empty for this PC. */
+  name: string;
+  /** Its matches go to the history. */
+  record: boolean;
+  /** The user is the one who plays there. */
+  mine: boolean;
+  /** The user made these choices. Until then, nothing is recorded. */
+  chosen: boolean;
+}
+
+/** An account whose matches are those of the user. */
+export interface OwnAccount {
+  id: string;
+  /** The last one known. */
+  name: string;
+  matches: number;
+}
+
 /** Someone met in a match. */
 export interface Met {
   id: string;
@@ -187,4 +211,7 @@ export interface Functions {
   setResult: [{ id: number; result: Result | null }, null];
   deleteMatch: [{ id: number }, null];
   configure: [Partial<Settings>, null];
+  configurePc: [{ source: string; record?: boolean; mine?: boolean }, null];
+  accounts: [null, OwnAccount[]];
+  removeAccount: [{ id: string }, null];
 }

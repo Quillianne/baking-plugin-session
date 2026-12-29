@@ -11,7 +11,7 @@ const results: Result[] = ["win", "win", "win", "loss", "win", "loss", "win", "w
 
 const recent = results.map(
   (result, index): MatchSummary => ({
-    id: 9 - index, session: 1, startedAt: 0, endedAt: 0, arena: "Stadium_P", playlist: 11, online: true,
+    id: 9 - index, session: 1, pc: null, startedAt: 0, endedAt: 0, arena: "Stadium_P", playlist: 11, online: true,
     teamSize: 2, overtime: false, seconds: 300, ending: "finished", score: { blue: 3, orange: 2 },
     team: result === "win" ? 0 : 1, result, corrected: false, counted: true, me: null,
   }),

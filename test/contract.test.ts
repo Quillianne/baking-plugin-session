@@ -31,6 +31,8 @@ test("everything that is shared follows the contract", () => {
   expectValid(output("player"), store.player("Steam|500|0"));
   expectValid(output("player"), store.player("nobody"));
   expectValid(output("match"), store.match(99));
+  expectValid(output("accounts"), store.accounts());
+  expectValid(contract.data.pcs, [store.pc("local"), store.pc("pc-1")]);
   for (const { id } of store.matches({}, 10).matches) expectValid(output("match"), store.match(id));
   for (const by of ["playlist", "arena", "teamSize", "day"] as const) {
     expectValid(output("groups"), store.groups(by, {}));
