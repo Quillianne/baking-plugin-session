@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { Match } from "@bakingcore/sdk";
 import { accountOf } from "../src/logic/recorder.ts";
 import { Game, MINUTE, player } from "./game.ts";
 
@@ -113,6 +114,50 @@ describe("what is not a match of the player", () => {
     game.event({ type: "replayLoaded", data: { fileName: "x", date: "" } }, true).event({ type: "matchEnded", data: { winner: 0 } }, true);
     game.wait(5000).leave();
     expect(game.last).toBeNull();
+  });
+
+  test("a replay file recognised late leaves nothing behind", () => {
+    const file = { fileName: "", date: "" };
+    const inReplay: Partial<Match> = { phase: "goalReplay", joinedInProgress: true, perspective: "unknown" };
+    const game = new Game();
+    game.open("A", inReplay).wait(20_000);
+    game.recorder.tick(game.now);
+    expect(game.last).toBeNull();
+    game.match.savedReplay = file;
+    game.state().wait(5000).leave();
+    expect(game.last).toBeNull();
+
+    // Or left before that.
+    game.open("B", inReplay).wait(5000).leave();
+    expect(game.last).toBeNull();
+
+    // It looked like a match for a moment, which a crash would have left.
+    for (const savedReplay of [null, file]) {
+      const game = new Game();
+      game.open("C", { joinedInProgress: true }).kickOff();
+      game.match.savedReplay = savedReplay;
+      game.state().store.closeOpen();
+      expect(game.last === null).toBe(savedReplay !== null);
+    }
+  });
+
+  test("the replay of a recorded match leaves it as it was", () => {
+    const game = new Game();
+    game.full("A", 0);
+    const before = game.last;
+    game.open("A", { phase: "goalReplay", joinedInProgress: true });
+    game.match.savedReplay = { fileName: "", date: "" };
+    game.state().wait(5000).leave();
+    expect(game.last).toEqual(before);
+  });
+
+  test("a match joined during the replay of a goal is recorded", () => {
+    const game = new Game();
+    game.open("A", { phase: "goalReplay", joinedInProgress: true });
+    expect(game.last).toBeNull();
+    game.match.phase = "countdown";
+    game.state().kickOff().play(60).end(1).leave();
+    expect(game.last).toMatchObject({ winner: 1, ending: "finished" });
   });
 
   test("a watched match is kept but does not count", () => {
