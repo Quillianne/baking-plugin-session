@@ -12,6 +12,7 @@
     match.team === 1 ? [match.score.orange, match.score.blue] : [match.score.blue, match.score.orange],
   );
   const notes = $derived([
+    ...(match.pc === null ? [] : [match.pc]),
     ...(match.team === null ? [t("watched")] : []),
     ...(match.overtime ? [t("overtime")] : []),
     ...(match.ending === "finished" ? [] : [t(match.ending)]),

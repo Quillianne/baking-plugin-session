@@ -1,6 +1,8 @@
 <script lang="ts">
-  import type { Settings } from "../../contract/index.d.ts";
-  import type { History } from "./history.svelte.ts";
+  import type { OwnAccount, Settings } from "../../contract/index.d.ts";
+  import Dialog from "./Dialog.svelte";
+  import { countMatches } from "./format.ts";
+  import { Asked, type History } from "./history.svelte.ts";
   import { t } from "./language.ts";
   import Problem from "./Problem.svelte";
 
@@ -8,9 +10,18 @@
 
   let problem = $state<string>();
 
-  async function configure(changes: Partial<Settings>) {
+  let removing = $state<OwnAccount>();
+
+  const accounts = new Asked(async () => {
+    void history.revision;
+    return history.call("accounts", null);
+  });
+
+  const configure = (changes: Partial<Settings>) => attempt(() => history.call("configure", changes));
+
+  async function attempt(action: () => Promise<unknown>) {
     try {
-      await history.call("configure", changes);
+      await action();
       problem = undefined;
     } catch (error) {
       problem = error instanceof Error ? error.message : String(error);
@@ -47,23 +58,105 @@
         />
       </label>
     </div>
-    <Problem message={problem} />
+    <section>
+      <h2>{t("pcs")}</h2>
+      <p class="soft">{t("pcsHelp")}</p>
+      <div class="card">
+        {#each history.pcs as { source, name, record, mine } (source)}
+          {const title = $derived(source === "local" ? t("thisPc") : name || t("otherPc"))}
+          <div class="line" role="group" aria-label={title}>
+            <strong>{title}</strong>
+            <label>
+              <input
+                type="checkbox"
+                checked={record}
+                onchange={({ currentTarget }) =>
+                  attempt(() => history.call("configurePc", { source, record: currentTarget.checked }))}
+              />
+              {t("recordPc")}
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={record && mine}
+                disabled={!record}
+                onchange={({ currentTarget }) =>
+                  attempt(() => history.call("configurePc", { source, mine: currentTarget.checked }))}
+              />
+              {t("minePc")}
+            </label>
+          </div>
+        {/each}
+      </div>
+    </section>
+    {#if accounts.value?.length}
+      <section>
+        <h2>{t("accounts")}</h2>
+        <p class="soft">{t("accountsHelp")}</p>
+        <div class="card">
+          {#each accounts.value as account (account.id)}
+            <div class="line">
+              <strong>{account.name || account.id}</strong>
+              <span class="soft">{countMatches(account.matches)}</span>
+              <button class="plain" onclick={() => (removing = account)}>{t("notMe")}</button>
+            </div>
+          {/each}
+        </div>
+      </section>
+    {/if}
+    <Problem message={problem ?? accounts.error} />
     <p class="soft">{t("privacy")}</p>
   </div>
+{/if}
+
+{#if removing}
+  {const { id, name } = $derived(removing)}
+  <Dialog
+    title={t("notMeAsk", { name: name || id })}
+    help={t("notMeHelp")}
+    action={t("remove")}
+    danger
+    confirm={() => void attempt(() => history.call("removeAccount", { id }))}
+    close={() => (removing = undefined)}
+  />
 {/if}
 
 <style>
   .card {
     padding: 4px 20px;
   }
-  label {
+  section {
+    display: grid;
+    gap: 4px;
+  }
+  section .card {
+    margin-top: 8px;
+  }
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    padding: 12px 0;
+  }
+  .line strong {
+    flex: 1;
+    font-weight: 500;
+  }
+  .line label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card > label {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 24px;
     padding: 16px 0;
   }
-  label + label {
+  .line + .line,
+  label + label:not(.line label) {
     border-top: 1px solid var(--line);
   }
   small {

@@ -2,6 +2,7 @@
   import type { History } from "./history.svelte.ts";
   import HistoryPage from "./HistoryPage.svelte";
   import { t } from "./language.ts";
+  import NewPcs from "./NewPcs.svelte";
   import MatchPage from "./MatchPage.svelte";
   import PlayersPage from "./PlayersPage.svelte";
   import SessionPage from "./SessionPage.svelte";
@@ -46,6 +47,7 @@
 </nav>
 
 <main>
+  <NewPcs {history} />
   {#if match !== undefined}
     <MatchPage {history} id={match} {close} {showPlayer} />
   {/if}
