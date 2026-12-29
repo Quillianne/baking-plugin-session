@@ -15,6 +15,8 @@ your matches on your PC and shows your statistics.
   its matches or not, and to say whether you play on it.
 - **Overlays**: two elements for the Overlay Editor plugin, the numbers of the
   session and the last results.
+- **Stream Deck**: with the Stream Deck plugin, keys that show the streak and the
+  numbers of the session, and one that begins a new session.
 
 Nothing leaves your PC. The history is in `history.sqlite`, in the folder that
 BakingCore gives to the plugin.
@@ -57,6 +59,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | Data | |
 | --- | --- |
 | `current` | The session: numbers, streak and last matches |
+| `keys` | How the keys of a Stream Deck look |
 | `revision` | Changes with the history, to know when to ask again |
 | `settings` | What the user chose |
 | `pcs` | The PCs that BakingCore follows, and what to do with their matches |
@@ -69,6 +72,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | `groups` | Totals by playlist, arena, team size or day |
 | `players`, `player` | The players met |
 | `startSession` | Begins a new session, from a Stream Deck for example |
+| `pressKey` | What the Stream Deck plugin calls |
 | `setResult`, `deleteMatch`, `configure` | Corrections and settings |
 | `configurePc` | Records the matches of a PC or not, and says who plays there |
 | `accounts`, `removeAccount` | The accounts of the user |

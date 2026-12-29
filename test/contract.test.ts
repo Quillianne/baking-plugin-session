@@ -2,6 +2,7 @@ import { Ajv } from "ajv";
 import { expect, test } from "vitest";
 import contract from "../contract/session.json" with { type: "json" };
 import type { Functions } from "../contract/index.d.ts";
+import { keyLooks } from "../src/logic/keys.ts";
 import { Game } from "./game.ts";
 
 const ajv = new Ajv({ strict: false });
@@ -23,6 +24,7 @@ test("everything that is shared follows the contract", () => {
 
   const { store } = game;
   expectValid(contract.data.current, store.current(game.now));
+  expectValid(contract.data.keys, keyLooks(store.current(game.now)));
   expectValid(contract.data.settings, store.settings);
   expectValid(output("numbers"), store.numbers({}));
   expectValid(output("matches"), store.matches({}, 10));

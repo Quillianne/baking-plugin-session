@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { connect } from "@bakingcore/sdk";
 import type { Functions } from "../../contract/index.d.ts";
 import { SESSION } from "../shared/contract.ts";
+import { keyLooks } from "./keys.ts";
 import { Recorder } from "./recorder.ts";
 import { LOCAL, Store } from "./store.ts";
 
@@ -27,6 +28,7 @@ function refresh(): void {
   if (text === shown) return;
   shown = text;
   void baking.publish(`${SESSION}/current`, current);
+  void baking.publish(`${SESSION}/keys`, keyLooks(current));
 }
 
 /** The matches under way follow the new choices too. */
@@ -94,10 +96,15 @@ handle("players", (input) => {
   return store.players(search.trim(), limit, offset);
 });
 handle("player", ({ id }) => store.player(id));
-handle("startSession", () => {
+function startSession(): null {
   store.startSession(Date.now());
   changed();
   return null;
+}
+handle("startSession", startSession);
+handle("pressKey", ({ key }) => {
+  if (key !== "newSession") throw new Error(`there is no key ${key}`);
+  return startSession();
 });
 handle("setResult", ({ id, result }) => {
   store.setResult(id, result);

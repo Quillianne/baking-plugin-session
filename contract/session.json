@@ -1,6 +1,6 @@
 {
   "name": "baking.session",
-  "version": "1.1",
+  "version": "1.2",
   "description": "The matches played, and their statistics.",
   "data": {
     "current": {
@@ -155,6 +155,10 @@
         "countOffline": { "description": "Count matches that are not online.", "type": "boolean" }
       }
     },
+    "keys": {
+      "description": "How the keys of this plugin look on a Stream Deck, by name. The contract `baking.stream-deck` explains it.",
+      "type": "object"
+    },
     "pcs": {
       "description": "This PC, then those that it follows, with what to do with their matches.",
       "type": "array",
@@ -172,6 +176,16 @@
     }
   },
   "functions": {
+    "pressKey": {
+      "description": "What the Stream Deck plugin calls when one of these keys is pressed.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key"],
+        "properties": { "key": { "type": "string" } }
+      },
+      "output": { "type": "null" }
+    },
     "numbers": {
       "description": "Totals over the matches that count.",
       "scene": true,
