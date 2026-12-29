@@ -22,6 +22,13 @@ interface Live {
   /** Shortcut of the player on the PC of the game, kept once known. */
   local: number | null;
   watching: boolean;
+  /**
+   * Only seen in a replay so far. It may be a file, which BakingCore takes a few
+   * seconds to tell from the replay of a goal.
+   */
+  unsure: boolean;
+  /** It goes on with a match that was in the history before. */
+  resumed: boolean;
   /** Kick-off took place. */
   played: boolean;
   /** Who won is known, or that nobody did. */
@@ -188,6 +195,8 @@ export class Recorder {
       clock: { seconds: 0, overtime: false },
       local: null,
       watching: false,
+      unsure: false,
+      resumed: false,
       played: false,
       over: false,
       dirty: false,
@@ -199,11 +208,14 @@ export class Recorder {
   #read(live: Live, state: Match, now: number): void {
     const { match } = live;
     const over = state.phase === "ended" || state.phase === "podium";
+    const replay = state.phase === "goalReplay" || state.replayPosition !== null;
     if (match.origin === null) {
+      live.unsure = replay;
       match.origin = state.startedAt;
       match.partial = state.joinedInProgress;
       this.#resume(live, state, over, now);
     }
+    live.unsure &&= replay || state.phase === "waiting" || state.phase === "countdown";
     match.arena = state.arena || match.arena;
     match.playlist = state.playlist ?? match.playlist;
     match.online = state.guid !== null;
@@ -264,6 +276,7 @@ export class Recorder {
     if (!saved) return;
     const { id, ...match } = saved;
     live.id = id;
+    live.resumed = true;
     live.match = {
       ...match,
       done: false,
@@ -304,10 +317,15 @@ export class Recorder {
 
   /** Forgets what is being followed, which is not a match. */
   #drop(): void {
-    if (this.#live?.id === undefined) this.#live = undefined;
+    const live = this.#live;
+    this.#live = undefined;
+    if (live?.id === undefined || live.resumed) return;
+    this.#store.deleteMatch(live.id);
+    this.#changed();
   }
 
   #save(live: Live, now: number): void {
+    if (live.unsure) return;
     if (live.id === undefined && !worthKeeping(live)) return;
     const { match } = live;
     // The match is still followed, in case the user wants it before its end.
