@@ -16,7 +16,7 @@
     "test:browser": "playwright test"
   },
   "devDependencies": {
-    "@bakingcore/overlay": "file:vendor/bakingcore-overlay-1.0.0.tgz",
+    "@bakingcore/overlay-elements": "file:vendor/bakingcore-overlay-elements-1.1.0.tgz",
     "@bakingcore/sdk": "file:vendor/bakingcore-sdk-0.1.0.tgz",
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/barlow-condensed": "^6.0.1",

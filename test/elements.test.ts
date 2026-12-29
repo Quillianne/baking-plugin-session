@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import type { ElementContext, ElementDefinition, Settings } from "@bakingcore/overlay";
+import type { ElementContext, ElementDefinition, Settings } from "@bakingcore/overlay-elements";
 import { expect, test } from "vitest";
 import type { Current } from "../contract/index.d.ts";
 import manifest from "../baking.json" with { type: "json" };
@@ -7,7 +7,7 @@ import { example } from "../src/elements/lib/example.ts";
 import numbers from "../src/elements/numbers.ts";
 import results from "../src/elements/results.ts";
 
-/** Mounts an element as the overlay plugin does. */
+/** Mounts an element as the overlay editor does. */
 async function show<S extends Settings>(
   element: ElementDefinition<S>,
   changes: Record<string, unknown> = {},

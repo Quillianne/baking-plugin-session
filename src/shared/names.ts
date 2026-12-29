@@ -1,6 +1,6 @@
 /** Names of what the game only gives as numbers or file names. */
 
-import type { Text } from "@bakingcore/overlay";
+import type { Text } from "@bakingcore/overlay-elements";
 
 const t = (en: string, fr: string) => ({ en, fr });
 

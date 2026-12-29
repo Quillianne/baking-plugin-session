@@ -1,4 +1,4 @@
-import type { Text } from "@bakingcore/overlay";
+import type { Text } from "@bakingcore/overlay-elements";
 
 /** The app says it in the address. */
 export const language = new URLSearchParams(location.search).get("language") ?? navigator.language;

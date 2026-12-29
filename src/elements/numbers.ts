@@ -1,4 +1,4 @@
-import { choice, choices, defineElement, toggle, type Text } from "@bakingcore/overlay";
+import { choice, choices, defineElement, toggle, type Text } from "@bakingcore/overlay-elements";
 import type { Current, Functions, Numbers, Streak } from "../../contract/index.d.ts";
 import { SESSION } from "../shared/contract.ts";
 import { example } from "./lib/example.ts";

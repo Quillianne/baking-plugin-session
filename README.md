@@ -11,8 +11,8 @@ your matches on your PC and shows your statistics.
   corrected.
 - **Statistics**: by period, mode and arena.
 - **Players**: those you met, with your results with them and against them.
-- **Overlays**: two elements for the overlay plugin, the numbers of the session
-  and the last results.
+- **Overlays**: two elements for the Overlay Editor plugin, the numbers of the
+  session and the last results.
 
 Nothing leaves your PC. The history is in `history.sqlite`, in the folder that
 BakingCore gives to the plugin.
@@ -72,7 +72,8 @@ npm run build
 baking dev . --speed 10
 ```
 
-To see the elements, add the folder of the overlay plugin to the last command.
+To see the elements, add the folder of the Overlay Editor plugin to the last
+command.
 
 | Command | |
 | --- | --- |
