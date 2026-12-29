@@ -44,9 +44,5 @@
         "size": { "width": 560, "height": 60 }
       }
     }
-  ],
-  "compiled": {
-    "vendor/bakingcore-sdk-0.1.0.tgz": "The BakingCore SDK, not on npm yet",
-    "vendor/bakingcore-overlay-elements-1.1.0.tgz": "The types of overlay elements, not on npm yet"
-  }
+  ]
 }
