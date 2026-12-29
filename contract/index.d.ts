@@ -192,6 +192,14 @@ export interface Group {
   numbers: Numbers;
 }
 
+/** Published as `keys`, by name: how a key looks on a Stream Deck. */
+export interface KeyLook {
+  title: string | { en: string; fr: string };
+  subtitle?: string | { en: string; fr: string };
+  /** Such as `#1873ff`. */
+  color?: string;
+}
+
 /** What each function of `baking.session@1` receives and gives. */
 export interface Functions {
   numbers: [Filter | null, { numbers: Numbers; streak: Streak | null }];
@@ -208,6 +216,7 @@ export interface Functions {
   ];
   player: [{ id: string }, Met | null];
   startSession: [null, null];
+  pressKey: [{ key: string }, null];
   setResult: [{ id: number; result: Result | null }, null];
   deleteMatch: [{ id: number }, null];
   configure: [Partial<Settings>, null];
