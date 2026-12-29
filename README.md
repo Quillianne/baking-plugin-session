@@ -11,6 +11,8 @@ your matches on your PC and shows your statistics.
   corrected.
 - **Statistics**: by period, mode and arena.
 - **Players**: those you met, with your results with them and against them.
+- **Several PCs**: each PC that BakingCore follows has its own settings, to record
+  its matches or not, and to say whether you play on it.
 - **Overlays**: two elements for the Overlay Editor plugin, the numbers of the
   session and the last results.
 
@@ -26,6 +28,13 @@ BakingCore gives to the plugin.
 | Watched as a spectator | yes | no |
 | Left before the end | yes | yes, without a win or a loss |
 | Free play, training, replay files | no | no |
+| On a linked PC where you play | if you turn it on | yes |
+| On a linked PC where someone else plays | if you turn it on | only if you are in the match |
+
+A match seen by two PCs is recorded once, from the PC where you play.
+
+The settings list the accounts that are yours. If someone else played on this PC,
+remove their account: their matches stay in the history, as watched ones.
 
 BakingCore must be open during the match. If it starts in the middle, earlier
 goals are missing from the list, but the score is right.
@@ -50,6 +59,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | `current` | The session: numbers, streak and last matches |
 | `revision` | Changes with the history, to know when to ask again |
 | `settings` | What the user chose |
+| `pcs` | The PCs that BakingCore follows, and what to do with their matches |
 
 | Function | |
 | --- | --- |
@@ -60,6 +70,8 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | `players`, `player` | The players met |
 | `startSession` | Begins a new session, from a Stream Deck for example |
 | `setResult`, `deleteMatch`, `configure` | Corrections and settings |
+| `configurePc` | Records the matches of a PC or not, and says who plays there |
+| `accounts`, `removeAccount` | The accounts of the user |
 
 ## Develop
 
