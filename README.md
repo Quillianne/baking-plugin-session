@@ -87,7 +87,6 @@ command.
 | `src/logic` | The process: `recorder.ts` follows the game, `store.ts` keeps the history |
 | `src/panel` | The pages in the app |
 | `src/elements` | The elements for overlays. Never rename one: saved scenes refer to it |
-| `vendor` | The BakingCore packages that are not on npm yet |
 
 ## Licence
 
