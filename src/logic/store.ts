@@ -13,6 +13,8 @@ import type {
   MatchSummary,
   Met,
   Numbers,
+  OwnAccount,
+  Pc,
   PlayerNumbers,
   Result,
   Session,
@@ -24,6 +26,9 @@ const HOUR = 3_600_000;
 const RECENT = 20;
 /** A match that stopped can be taken up again for this long. */
 const RESUMABLE = HOUR;
+
+/** The source of the game of this PC. */
+export const LOCAL = "local";
 
 export const DEFAULTS: Settings = { pauseHours: 4, countOffline: false };
 
@@ -84,10 +89,21 @@ const MIGRATIONS = [
      PRIMARY KEY (match, position)
    ) STRICT, WITHOUT ROWID;
    CREATE INDEX players_by_account ON players (account, match);`,
+  `ALTER TABLE matches ADD COLUMN source TEXT;
+   CREATE TABLE pcs (
+     source TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     record INTEGER NOT NULL DEFAULT 0,
+     mine INTEGER NOT NULL DEFAULT 0,
+     chosen INTEGER NOT NULL DEFAULT 0
+   ) STRICT;
+   INSERT INTO pcs VALUES ('local', '', 1, 1, 1);`,
 ];
 
 /** A match as it is recorded. The store adds the rest. */
 export interface Recorded {
+  /** The PC whose game showed it. */
+  source: string;
   /** Given by the game, or made up for a local match. */
   key: string;
   /** Start of the match according to BakingCore, to know it again. */
@@ -137,6 +153,8 @@ const GROUPS: Record<GroupBy, string> = {
 export class Store {
   readonly #db: DatabaseSync;
   #settings: Settings;
+  readonly #accounts: Set<string>;
+  readonly #pcs: Map<string, Pc>;
 
   constructor(path: string) {
     this.#db = new DatabaseSync(path);
@@ -147,6 +165,16 @@ export class Store {
       JSON.parse(String(value)),
     ]);
     this.#settings = { ...DEFAULTS, ...Object.fromEntries(saved) };
+    this.#accounts = new Set(this.#all("SELECT id FROM accounts").map(({ id }) => String(id)));
+    this.#pcs = new Map(
+      this.#all("SELECT * FROM pcs").map((row) => [
+        String(row.source),
+        {
+          source: String(row.source), name: String(row.name),
+          record: row.record === 1, mine: row.mine === 1, chosen: row.chosen === 1,
+        },
+      ]),
+    );
   }
 
   close(): void {
@@ -169,102 +197,175 @@ export class Store {
     }
   }
 
-  /** The accounts that played on this PC. */
-  accounts(): Set<string> {
-    return new Set(this.#all("SELECT id FROM accounts").map(({ id }) => String(id)));
+  /** What to do with the matches of a PC. Nothing until the user says so. */
+  pc(source: string): Pc {
+    return this.#pcs.get(source) ?? { source, name: "", record: false, mine: false, chosen: false };
+  }
+
+  configurePc(source: string, changes: Partial<Omit<Pc, "source">>): void {
+    const pc = { ...this.pc(source), ...changes };
+    this.#pcs.set(source, pc);
+    this.#run("INSERT OR REPLACE INTO pcs VALUES (:source, :name, :record, :mine, :chosen)", {
+      source, name: pc.name, record: flag(pc.record), mine: flag(pc.mine), chosen: flag(pc.chosen),
+    });
+  }
+
+  // Accounts of the user
+
+  isMine(account: string): boolean {
+    return this.#accounts.has(account);
   }
 
   addAccount(id: string): void {
-    this.#run("INSERT OR IGNORE INTO accounts (id) VALUES (:id)", { id });
+    if (this.#accounts.has(id)) return;
+    this.#accounts.add(id);
+    this.#run("INSERT INTO accounts (id) VALUES (:id)", { id });
+  }
+
+  accounts(): OwnAccount[] {
+    return this.#all(
+      `SELECT a.id, count(p.match) AS matches,
+         (SELECT name FROM players WHERE account = a.id ORDER BY match DESC LIMIT 1) AS name
+       FROM accounts a LEFT JOIN players p ON p.account = a.id AND p.me = 1
+       GROUP BY a.id ORDER BY matches DESC, a.id`,
+    ).map(({ id, name, matches }) => ({ id: String(id), name: String(name ?? ""), matches: Number(matches) }));
+  }
+
+  /** Someone else's account: their matches stay, as watched ones. */
+  removeAccount(id: string): void {
+    this.#transaction(() => {
+      this.#accounts.delete(id);
+      this.#run("DELETE FROM accounts WHERE id = :id", { id });
+      const rows = this.#all(
+        "SELECT * FROM matches WHERE id IN (SELECT match FROM players WHERE account = :id AND me = 1)",
+        { id },
+      );
+      for (const row of rows) {
+        const match = this.#recorded(row);
+        const me = match.players.find((player) => player.id !== null && this.isMine(player.id));
+        for (const player of match.players) player.me = player === me;
+        for (const goal of match.goals) goal.mine = me !== undefined && goal.scorer === me.name && goal.team === me.team;
+        this.#run("UPDATE matches SET corrected = 0 WHERE id = :id", { id: match.id });
+        this.#write(match, match.id);
+      }
+    });
   }
 
   // Recording
 
   /** Saves a match, new or already there, and gives its identifier. */
   save(match: Recorded, id?: number): number {
-    return this.#transaction(() => {
-      const me = match.players.find((player) => player.me);
-      const team = me?.team ?? null;
-      const sizes = [0, 1].map((side) => match.players.filter((p) => p.team === side && !p.left).length);
-      const most = [0, 1].map((side) => match.players.filter((p) => p.team === side).length);
-      const own = match.goals.filter((goal) => goal.mine).map((goal) => goal.speed);
-      const values = {
-        key: match.key,
-        origin: match.origin,
-        done: flag(match.done),
-        started_at: match.startedAt,
-        ended_at: match.endedAt,
-        ending: match.ending,
-        arena: match.arena,
-        playlist: match.playlist,
-        online: flag(match.online),
-        partial: flag(match.partial),
-        // Someone who left may have been replaced, which is not one more player.
-        team_size: Math.max(...sizes) || Math.max(...most),
-        overtime: flag(match.overtime),
-        seconds: Math.round(match.seconds),
-        blue: match.score.blue,
-        orange: match.score.orange,
-        winner: match.winner,
-        team,
-        result: resultOf(match.winner, team),
-        mvp: flag(isMvp(match, me)),
-        fastest_goal: own.length > 0 ? Math.max(...own) : null,
-        goals: JSON.stringify(match.goals),
-      };
-      const names = Object.keys(values);
-      let saved = id;
-      if (saved === undefined) {
-        const session = this.#sessionAt(match.startedAt);
-        this.#run(
-          `INSERT INTO matches (session, ${names.join(", ")}) VALUES (:session, ${names.map((n) => `:${n}`).join(", ")})`,
-          { ...values, session },
-        );
-        saved = Number(this.#one("SELECT last_insert_rowid() AS id")?.id);
-      } else {
-        const set = names.map((name) =>
-          name === "result" ? "result = CASE corrected WHEN 1 THEN result ELSE :result END" : `${name} = :${name}`,
-        );
-        this.#run(`UPDATE matches SET ${set.join(", ")} WHERE id = :id`, { ...values, id: saved });
-        this.#run("DELETE FROM players WHERE match = :id", { id: saved });
-      }
-      for (const [position, player] of match.players.entries()) {
-        this.#run(
-          `INSERT INTO players (match, position, account, name, team, me, gone, actions, ${COLUMNS.join(", ")})
-           VALUES (:match, :position, :account, :name, :team, :me, :gone, :actions, ${COLUMNS.map((n) => `:${n}`).join(", ")})`,
-          {
-            match: saved,
-            position,
-            account: player.id,
-            name: player.name,
-            team: player.team,
-            me: flag(player.me),
-            gone: flag(player.left),
-            actions: JSON.stringify(player.actions),
-            ...Object.fromEntries(COLUMNS.map((name) => [name, player[name]])),
-          },
-        );
-      }
-      return saved;
-    });
+    return this.#transaction(() => this.#write(match, id));
+  }
+
+  #write(match: Recorded, id?: number): number {
+    const me = match.players.find((player) => player.me);
+    const team = me?.team ?? null;
+    const sizes = [0, 1].map((side) => match.players.filter((p) => p.team === side && !p.left).length);
+    const most = [0, 1].map((side) => match.players.filter((p) => p.team === side).length);
+    const own = match.goals.filter((goal) => goal.mine).map((goal) => goal.speed);
+    const values = {
+      source: match.source,
+      key: match.key,
+      origin: match.origin,
+      done: flag(match.done),
+      started_at: match.startedAt,
+      ended_at: match.endedAt,
+      ending: match.ending,
+      arena: match.arena,
+      playlist: match.playlist,
+      online: flag(match.online),
+      partial: flag(match.partial),
+      // Someone who left may have been replaced, which is not one more player.
+      team_size: Math.max(...sizes) || Math.max(...most),
+      overtime: flag(match.overtime),
+      seconds: Math.round(match.seconds),
+      blue: match.score.blue,
+      orange: match.score.orange,
+      winner: match.winner,
+      team,
+      result: resultOf(match.winner, team),
+      mvp: flag(isMvp(match, me)),
+      fastest_goal: own.length > 0 ? Math.max(...own) : null,
+      goals: JSON.stringify(match.goals),
+    };
+    const names = Object.keys(values);
+    let saved = id;
+    if (saved === undefined) {
+      const session = this.#sessionAt(match.startedAt);
+      this.#run(
+        `INSERT INTO matches (session, ${names.join(", ")}) VALUES (:session, ${names.map((n) => `:${n}`).join(", ")})`,
+        { ...values, session },
+      );
+      saved = Number(this.#one("SELECT last_insert_rowid() AS id")?.id);
+    } else {
+      const set = names.map((name) =>
+        name === "result" ? "result = CASE corrected WHEN 1 THEN result ELSE :result END" : `${name} = :${name}`,
+      );
+      this.#run(`UPDATE matches SET ${set.join(", ")} WHERE id = :id`, { ...values, id: saved });
+      this.#run("DELETE FROM players WHERE match = :id", { id: saved });
+    }
+    for (const [position, player] of match.players.entries()) {
+      this.#run(
+        `INSERT INTO players (match, position, account, name, team, me, gone, actions, ${COLUMNS.join(", ")})
+         VALUES (:match, :position, :account, :name, :team, :me, :gone, :actions, ${COLUMNS.map((n) => `:${n}`).join(", ")})`,
+        {
+          match: saved,
+          position,
+          account: player.id,
+          name: player.name,
+          team: player.team,
+          me: flag(player.me),
+          gone: flag(player.left),
+          actions: JSON.stringify(player.actions),
+          ...Object.fromEntries(COLUMNS.map((name) => [name, player[name]])),
+        },
+      );
+    }
+    return saved;
   }
 
   /**
    * Finds the record of a match that BakingCore shows again, after a cut or a new
    * start. The simulator gives the same key to different matches, hence the care.
    */
-  resumable(key: string, origin: number, joined: boolean, over: boolean, now: number): (Recorded & { id: number }) | null {
-    const row = this.#one("SELECT * FROM matches WHERE key = :key ORDER BY id DESC LIMIT 1", { key });
+  resumable(source: string, key: string, origin: number, joined: boolean, over: boolean, now: number): (Recorded & { id: number }) | null {
+    const row = this.#one("SELECT * FROM matches WHERE key = :key AND coalesce(source, :source) = :source ORDER BY id DESC LIMIT 1", { source, key });
     if (!row || now - Number(row.ended_at) > RESUMABLE) return null;
     const finished = row.ending === "finished" || row.ending === "cancelled";
     const same = row.origin === origin || (joined && (over || !finished));
     if (!same) return null;
+    return { ...this.#recorded(row), source, origin };
+  }
+
+  #recorded(row: Row): Recorded & { id: number } {
     const { id, startedAt, endedAt, ending, arena, playlist, online, partial, overtime, seconds, score, winner, players, goals } =
       this.#match(row);
     return {
-      id, key, origin, done: row.done === 1, startedAt, endedAt, ending, arena, playlist, online, partial,
+      id, source: String(row.source ?? LOCAL), key: String(row.key), origin: row.origin as number | null,
+      done: row.done === 1, startedAt, endedAt, ending, arena, playlist, online, partial,
       overtime, seconds, score, winner, players, goals,
     };
+  }
+
+  /** The record of the same online match, made from the game of another PC. */
+  fromOtherPc(key: string, source: string, now: number): { id: number; source: string } | null {
+    const row = this.#one(
+      `SELECT id, source FROM matches
+       WHERE key = :key AND online = 1 AND source <> :source AND ended_at > :recent ORDER BY id DESC LIMIT 1`,
+      { key, source, recent: now - RESUMABLE },
+    );
+    return row ? { id: Number(row.id), source: String(row.source) } : null;
+  }
+
+  keyOf(id: number): string | null {
+    const row = this.#one("SELECT key FROM matches WHERE id = :id", { id });
+    return row ? String(row.key) : null;
+  }
+
+  /** Stops waiting for the rest of a match. */
+  closeMatch(id: number): void {
+    this.#run("UPDATE matches SET done = 1 WHERE id = :id", { id });
   }
 
   /** Ends the matches that a crash or a power cut left open. */
@@ -284,7 +385,9 @@ export class Store {
 
   #currentSession(now: number): { id: number; startedAt: number } | null {
     const row = this.#one(
-      `SELECT s.id, s.closed, s.started_at, max(m.ended_at) AS last, min(m.done) AS done
+      // Matches of someone else, on another PC, do not make a session last.
+      `SELECT s.id, s.closed, s.started_at, min(m.done) AS done,
+         max(CASE WHEN m.team IS NOT NULL OR coalesce(m.source, 'local') = 'local' THEN m.ended_at END) AS last
        FROM sessions s LEFT JOIN matches m ON m.session = s.id
        WHERE s.id = (SELECT max(id) FROM sessions) GROUP BY s.id`,
     );
@@ -294,18 +397,18 @@ export class Store {
     return { id: Number(row.id), startedAt: Number(row.started_at) };
   }
 
-  /** Ends the session. A match under way goes to the next one. */
+  /** Ends the session. The matches under way go to the next one. */
   startSession(now: number): void {
     this.#transaction(() => {
       this.#run("UPDATE sessions SET closed = 1 WHERE closed = 0");
-      const open = this.#one("SELECT id, started_at FROM matches WHERE done = 0 ORDER BY id DESC LIMIT 1");
-      if (!open) return;
+      const open = this.#one("SELECT min(started_at) AS started_at FROM matches WHERE done = 0");
+      if (open?.started_at == null) return;
       const session = this.#sessionAt(now);
       this.#run("UPDATE sessions SET started_at = :start WHERE id = :session", {
-        start: open.started_at ?? now,
+        start: open.started_at,
         session,
       });
-      this.#run("UPDATE matches SET session = :session WHERE id = :id", { session, id: open.id ?? null });
+      this.#run("UPDATE matches SET session = :session WHERE done = 0", { session });
       this.#dropEmptySessions();
     });
   }
@@ -472,6 +575,7 @@ export class Store {
     return {
       id: Number(row.id),
       session: Number(row.session),
+      pc: row.source === null || row.source === LOCAL ? null : this.pc(String(row.source)).name,
       startedAt: Number(row.started_at),
       endedAt: Number(row.ended_at),
       arena: String(row.arena),

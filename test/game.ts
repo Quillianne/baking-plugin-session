@@ -22,9 +22,11 @@ export class Game {
   recorder: Recorder;
   match!: Match;
 
-  constructor(path = ":memory:") {
-    this.store = new Store(path);
-    this.recorder = new Recorder(this.store, () => this.changes++);
+  /** `beside` gives the game of another PC, for the same history. */
+  constructor(path = ":memory:", readonly source = "local", beside?: Game) {
+    this.store = beside?.store ?? new Store(path);
+    this.now = beside?.now ?? START;
+    this.recorder = new Recorder(this.store, () => this.changes++, source);
   }
 
   wait(ms: number): this {
@@ -35,7 +37,7 @@ export class Game {
   /** What the plugin does when it starts again. */
   restart(): void {
     this.recorder.stop(this.now);
-    this.recorder = new Recorder(this.store, () => this.changes++);
+    this.recorder = new Recorder(this.store, () => this.changes++, this.source);
   }
 
   open(key: string, changes: Partial<Match> = {}): this {

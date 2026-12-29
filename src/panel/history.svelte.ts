@@ -1,12 +1,13 @@
 import type { Baking } from "@bakingcore/sdk";
 import { untrack } from "svelte";
-import type { Current, Functions, Settings } from "../../contract/index.d.ts";
+import type { Current, Functions, Pc, Settings } from "../../contract/index.d.ts";
 import { SESSION } from "../shared/contract.ts";
 
 /** What the process of the plugin knows. */
 export class History {
   current = $state.raw<Current>();
   settings = $state.raw<Settings>();
+  pcs = $state.raw<Pc[]>([]);
   /** Changes with the history: whatever reads it asks again. */
   revision = $state(0);
   readonly #baking: Baking;
@@ -15,6 +16,7 @@ export class History {
     this.#baking = baking;
     baking.watch<Current>(`${SESSION}/current`, (current) => (this.current = current));
     baking.watch<Settings>(`${SESSION}/settings`, (settings) => (this.settings = settings));
+    baking.watch<Pc[]>(`${SESSION}/pcs`, (pcs) => (this.pcs = pcs));
     baking.watch<number>(`${SESSION}/revision`, (revision) => (this.revision = revision));
   }
 

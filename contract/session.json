@@ -1,6 +1,6 @@
 {
   "name": "baking.session",
-  "version": "1.0",
+  "version": "1.1",
   "description": "The matches played, and their statistics.",
   "data": {
     "current": {
@@ -77,6 +77,7 @@
             "required": [
               "id",
               "session",
+              "pc",
               "startedAt",
               "endedAt",
               "arena",
@@ -96,6 +97,10 @@
             "properties": {
               "id": { "type": "integer" },
               "session": { "type": "integer" },
+              "pc": {
+                "description": "Name of the other PC that showed it. Null for this PC.",
+                "type": ["string", "null"]
+              },
               "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
               "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
               "arena": { "type": "string" },
@@ -148,6 +153,21 @@
           "exclusiveMinimum": 0
         },
         "countOffline": { "description": "Count matches that are not online.", "type": "boolean" }
+      }
+    },
+    "pcs": {
+      "description": "This PC, then those that it follows, with what to do with their matches.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "name", "record", "mine", "chosen"],
+        "properties": {
+          "source": { "description": "As given by BakingCore: `local` for this PC.", "type": "string" },
+          "name": { "description": "Empty for this PC.", "type": "string" },
+          "record": { "description": "Its matches go to the history.", "type": "boolean" },
+          "mine": { "description": "The user is the one who plays there.", "type": "boolean" },
+          "chosen": { "description": "The user made these choices.", "type": "boolean" }
+        }
       }
     }
   },
@@ -256,6 +276,7 @@
               "required": [
                 "id",
                 "session",
+                "pc",
                 "startedAt",
                 "endedAt",
                 "arena",
@@ -275,6 +296,10 @@
               "properties": {
                 "id": { "type": "integer" },
                 "session": { "type": "integer" },
+                "pc": {
+                  "description": "Name of the other PC that showed it. Null for this PC.",
+                  "type": ["string", "null"]
+                },
                 "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
                 "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
                 "arena": { "type": "string" },
@@ -331,6 +356,7 @@
         "required": [
           "id",
           "session",
+          "pc",
           "startedAt",
           "endedAt",
           "arena",
@@ -354,6 +380,10 @@
         "properties": {
           "id": { "type": "integer" },
           "session": { "type": "integer" },
+          "pc": {
+            "description": "Name of the other PC that showed it. Null for this PC.",
+            "type": ["string", "null"]
+          },
           "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
           "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
           "arena": { "type": "string" },
@@ -739,6 +769,45 @@
           "pauseHours": { "type": "number", "minimum": 0.5, "maximum": 48 },
           "countOffline": { "type": "boolean" }
         }
+      },
+      "output": { "type": "null" }
+    },
+    "configurePc": {
+      "description": "Chooses what to do with the matches of a PC.",
+      "input": {
+        "type": "object",
+        "required": ["source"],
+        "additionalProperties": false,
+        "properties": {
+          "source": { "type": "string" },
+          "record": { "type": "boolean" },
+          "mine": { "type": "boolean" }
+        }
+      },
+      "output": { "type": "null" }
+    },
+    "accounts": {
+      "description": "The accounts whose matches are those of the user.",
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "name", "matches"],
+          "properties": {
+            "id": { "type": "string" },
+            "name": { "description": "The last one known.", "type": "string" },
+            "matches": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "removeAccount": {
+      "description": "Says that an account is not the user's. Its matches stay, as watched ones.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "string" } }
       },
       "output": { "type": "null" }
     }

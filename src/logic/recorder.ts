@@ -1,8 +1,8 @@
-/** Follows the game and turns what it says into matches of the history. */
+/** Follows the game of one PC and turns what it says into matches of the history. */
 
 import type { Clock, GameEvent, GameState, Match, PlayerRef } from "@bakingcore/sdk";
 import type { Ending, MatchPlayer } from "../../contract/index.d.ts";
-import type { Recorded, Store } from "./store.ts";
+import { LOCAL, type Recorded, type Store } from "./store.ts";
 
 /** States and events come separately, so one can be a little late. */
 const LATE = 3_000;
@@ -19,7 +19,7 @@ interface Live {
   match: Recorded;
   players: LivePlayer[];
   clock: Clock;
-  /** Shortcut of the player on this PC, kept once known. */
+  /** Shortcut of the player on the PC of the game, kept once known. */
   local: number | null;
   watching: boolean;
   /** Kick-off took place. */
@@ -35,16 +35,16 @@ interface Live {
 export class Recorder {
   readonly #store: Store;
   readonly #changed: () => void;
-  readonly #accounts: Set<string>;
+  readonly #source: string;
   #live: Live | undefined;
   /** The match that was just left, or removed by the user. */
   #closed: string | undefined;
 
   /** `changed` runs each time the history has something new to show. */
-  constructor(store: Store, changed: () => void) {
+  constructor(store: Store, changed: () => void, source = LOCAL) {
     this.#store = store;
     this.#changed = changed;
-    this.#accounts = store.accounts();
+    this.#source = source;
   }
 
   onState({ match }: GameState, now: number): void {
@@ -101,7 +101,7 @@ export class Recorder {
           scorer: scorer?.name ?? null,
           assister: assister?.name ?? null,
           speed,
-          mine: scorer !== null && scorer.shortcut === live.local,
+          mine: false,
         });
         this.#scorers.set(match.goals.at(-1) as object, scorer);
         live.played = true;
@@ -142,22 +142,31 @@ export class Recorder {
   }
 
   /** The user removed a match: it must not come back while it goes on. */
-  forget(id: number): void {
-    if (this.#live?.id === id) {
-      this.#closed = this.#live.match.key;
+  forget(key: string): void {
+    if (this.#live?.match.key === key) {
+      this.#closed = key;
       this.#live = undefined;
     }
+  }
+
+  /** The user changed what to do with the matches of this PC, or an account. */
+  configured(now: number): void {
+    const live = this.#live;
+    if (!live) return;
+    if (this.#store.pc(this.#source).record) this.#save(live, now);
+    else if (live.id !== undefined) this.#store.closeMatch(live.id);
   }
 
   readonly #scorers = new WeakMap<object, PlayerRef | null>();
 
   #enter(key: string, now: number): Live {
     if (this.#live?.match.key === key) return this.#live;
-    // The user chose the game of another PC, or a message was missed.
+    // A message was missed.
     if (this.#live) this.#finish("interrupted", now);
     this.#closed = undefined;
     this.#live = {
       match: {
+        source: this.#source,
         key,
         origin: null,
         done: false,
@@ -251,7 +260,7 @@ export class Recorder {
 
   /** Goes on with a match that was recorded before a cut. */
   #resume(live: Live, state: Match, over: boolean, now: number): void {
-    const saved = this.#store.resumable(state.key, state.startedAt, state.joinedInProgress, over, now);
+    const saved = this.#store.resumable(this.#source, state.key, state.startedAt, state.joinedInProgress, over, now);
     if (!saved) return;
     const { id, ...match } = saved;
     live.id = id;
@@ -301,13 +310,19 @@ export class Recorder {
   #save(live: Live, now: number): void {
     if (live.id === undefined && !worthKeeping(live)) return;
     const { match } = live;
+    // The match is still followed, in case the user wants it before its end.
+    if (!this.#store.pc(this.#source).record) return;
+    if (!this.#claim(live, now)) {
+      live.dirty = false;
+      return;
+    }
     if (!live.over) match.endedAt = now;
     match.done = live.over;
-    this.#findMe(live);
+    const me = this.#findMe(live);
     match.players = live.players.map(({ shortcut: _, ...player }) => player);
     for (const goal of match.goals) {
       const scorer = this.#scorers.get(goal);
-      if (scorer !== undefined) goal.mine = scorer !== null && scorer.shortcut === live.local;
+      if (scorer !== undefined) goal.mine = scorer !== null && scorer.shortcut === me?.shortcut;
     }
     live.id = this.#store.save(match, live.id);
     live.savedAt = now;
@@ -315,17 +330,30 @@ export class Recorder {
     if (match.done) this.#changed();
   }
 
-  #findMe(live: Live): void {
-    let me = live.players.find(({ shortcut }) => shortcut === live.local);
-    if (me?.id && !this.#accounts.has(me.id)) {
-      this.#accounts.add(me.id);
-      this.#store.addAccount(me.id);
-    }
+  /**
+   * Two PCs can show the same match, which is recorded once: from the PC where the
+   * user plays, or else from the first one that showed it.
+   */
+  #claim(live: Live, now: number): boolean {
+    if (!live.match.online) return true;
+    const other = this.#store.fromOtherPc(live.match.key, this.#source, now);
+    if (!other || (live.id !== undefined && live.id !== other.id)) return true;
+    const better = this.#store.pc(this.#source).mine && !this.#store.pc(other.source).mine;
+    live.id = better ? other.id : undefined;
+    return better;
+  }
+
+  #findMe(live: Live): LivePlayer | undefined {
+    let me = this.#store.pc(this.#source).mine
+      ? live.players.find(({ shortcut }) => shortcut === live.local)
+      : undefined;
+    if (me?.id) this.#store.addAccount(me.id);
     // The game did not say who plays here, but this account already did.
     if (!me && !live.watching) {
-      me = live.players.find(({ id }) => id !== null && this.#accounts.has(id));
+      me = live.players.find(({ id }) => id !== null && this.#store.isMine(id));
     }
     for (const player of live.players) player.me = player === me;
+    return me;
   }
 }
 
