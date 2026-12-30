@@ -112,4 +112,10 @@
   .about button {
     margin-bottom: 6px;
   }
+  @media (max-width: 600px) {
+    .about {
+      justify-items: start;
+      text-align: left;
+    }
+  }
 </style>
