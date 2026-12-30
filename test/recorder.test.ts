@@ -85,12 +85,57 @@ describe("a match", () => {
   });
 });
 
-describe("a match without a result", () => {
-  test("left before the end", () => {
+describe("a match left before the end is a loss", () => {
+  const lost = { ending: "left", winner: null, result: "loss" };
+
+  test("even when the player was ahead", () => {
     const game = new Game();
-    game.open("A").kickOff().play(30).leave();
+    game.full("A", 0).open("B").kickOff().goal(1).play(30).leave();
+    expect(game.last).toMatchObject({ ...lost, me: { mvp: false } });
+    expect(game.store.numbers({})).toMatchObject({ numbers: { matches: 2, wins: 1, losses: 1 }, streak: { result: "loss", count: 1 } });
+  });
+
+  test("when the game closes", () => {
+    const game = new Game();
+    game.open("A").kickOff().play(30).leave("connectionLost");
+    expect(game.last).toMatchObject(lost);
+  });
+
+  test("when another match shows", () => {
+    const game = new Game();
+    game.open("A").kickOff().play(30).leave("replaced");
+    expect(game.last).toMatchObject(lost);
+    game.open("B").kickOff().play(30).open("C").kickOff().play(30).end(0);
+    expect(game.store.matches({}, 10).matches.map(({ result }) => result)).toEqual(["win", "loss", "loss"]);
+  });
+
+  test("but not once it is over", () => {
+    const game = new Game();
+    game.open("A").kickOff().play(30).end(0).leave();
+    expect(game.last).toMatchObject({ ending: "finished", result: "win" });
+  });
+
+  test("but not when it was only watched", () => {
+    const game = new Game();
+    game.open("A", { perspective: "spectator", localPlayer: null }).kickOff().play(30).leave();
     expect(game.last).toMatchObject({ ending: "left", result: null });
-    expect(game.store.numbers({}).numbers).toMatchObject({ matches: 1, wins: 0, losses: 0 });
+  });
+});
+
+describe("a match without a result", () => {
+  test("when BakingCore stops, since the match goes on without it", () => {
+    const game = new Game();
+    game.open("A").kickOff().play(30).restart();
+    expect(game.last).toMatchObject({ ending: "interrupted", result: null });
+  });
+
+  test("when the link with another PC is cut", () => {
+    const game = new Game(":memory:", "other");
+    game.store.configurePc("other", { record: true, mine: true });
+    game.open("A").kickOff().play(30).leave("connectionLost");
+    expect(game.last).toMatchObject({ ending: "interrupted", result: null });
+    game.open("B").kickOff().play(30).leave();
+    expect(game.last).toMatchObject({ ending: "left", result: "loss" });
   });
 
   test("cancelled by the game", () => {

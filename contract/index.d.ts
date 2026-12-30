@@ -8,9 +8,9 @@ export type Ending =
   | "finished"
   /** The game stopped it, with no winner. */
   | "cancelled"
-  /** The player left before the end. */
+  /** The player left before the end, or the game closed. It is a loss. */
   | "left"
-  /** BakingCore or the game stopped before the end. */
+  /** BakingCore stopped following it before the end. */
   | "interrupted";
 
 export interface PlayerNumbers {
@@ -27,7 +27,7 @@ export interface PlayerNumbers {
 /** Totals over several matches. The first ones are those of the player. */
 export interface Numbers extends PlayerNumbers {
   matches: number;
-  /** Matches without a winner count in neither. */
+  /** Matches without a result count in neither. */
   wins: number;
   losses: number;
   /** Matches where the player was the best of the winning team. */
@@ -67,7 +67,7 @@ export interface MatchSummary {
   score: { blue: number; orange: number };
   /** Team of the player: 0 for blue, 1 for orange, `null` for a spectator. */
   team: number | null;
-  /** `null` without a winner, or for a spectator. */
+  /** A match that the player left is a loss. `null` if nobody won, or for a spectator. */
   result: Result | null;
   /** The user chose the result. */
   corrected: boolean;

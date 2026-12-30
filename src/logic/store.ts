@@ -116,6 +116,10 @@ const MIGRATIONS = [
    ALTER TABLE matches ADD COLUMN complete INTEGER NOT NULL DEFAULT 1;
    ALTER TABLE sessions ADD COLUMN added INTEGER NOT NULL DEFAULT 0;
    CREATE TABLE settled (key TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER NOT NULL) STRICT;`,
+  // A match left before its end is a loss, unless the player came back: that made another one.
+  `UPDATE matches SET result = 'loss'
+   WHERE ending = 'left' AND done = 1 AND corrected = 0 AND team IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM matches later WHERE later.key = matches.key AND later.online = 1 AND later.id > matches.id);`,
 ];
 
 /** A match as it is recorded. The store adds the rest. */
@@ -355,7 +359,7 @@ export class Store {
       orange: match.score.orange,
       winner: match.winner,
       team,
-      result: resultOf(match.winner, team),
+      result: resultOf(match, team),
       mvp: flag(isMvp(match, me)),
       // A replay may not tell it.
       fastest_goal: Math.max(0, ...own) || null,
@@ -867,8 +871,12 @@ const NOTHING: Numbers = {
   touches: 0, mvps: 0, overtimes: 0, goalsFor: 0, goalsAgainst: 0, seconds: 0, fastestGoal: null,
 };
 
-const resultOf = (winner: number | null, team: number | null): Result | null =>
-  winner === null || team === null ? null : winner === team ? "win" : "loss";
+/** Whoever leaves before the end loses, whatever the others do next. */
+function resultOf({ winner, ending }: Recorded, team: number | null): Result | null {
+  if (team === null) return null;
+  if (winner !== null) return winner === team ? "win" : "loss";
+  return ending === "left" ? "loss" : null;
+}
 
 /** The game gives this title to the best score of the winning team. */
 function isMvp({ winner, players }: Recorded, me: MatchPlayer | undefined): boolean {

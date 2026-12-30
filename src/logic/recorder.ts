@@ -84,7 +84,8 @@ export class Recorder {
     if (matchKey === this.#closed) return;
     if (event.type === "matchLeft") {
       if (this.#live?.match.key === matchKey) {
-        this.#finish(event.data.reason === "left" ? "left" : "interrupted", now);
+        const { reason } = event.data;
+        this.#finish(reason === "connectionLost" ? this.#gone : "left", now);
       }
       this.#closed = matchKey;
       return;
@@ -177,12 +178,20 @@ export class Recorder {
     else if (live.id !== undefined) this.#store.closeMatch(live.id);
   }
 
+  /**
+   * How a match ends when the game goes away. On this PC, it was closed or it crashed.
+   * For another PC, only the link with it may be cut, while the match goes on there.
+   */
+  get #gone(): Ending {
+    return this.#source === LOCAL ? "left" : "interrupted";
+  }
+
   readonly #scorers = new WeakMap<object, PlayerRef | null>();
 
   #enter(key: string, now: number): Live {
     if (this.#live?.match.key === key) return this.#live;
-    // A message was missed.
-    if (this.#live) this.#finish("interrupted", now);
+    // Another match shows before the message about the end of this one, or without it.
+    if (this.#live) this.#finish(this.#gone, now);
     this.#closed = undefined;
     this.#live = {
       match: {
