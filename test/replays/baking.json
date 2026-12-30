@@ -2,7 +2,7 @@
   "id": "test.replays",
   "name": "Stand-in for Replays",
   "version": "1.0.0",
-  "api": 1,
+  "api": 2,
   "author": "Quillianne",
   "license": "GPL-3.0-or-later",
   "logic": { "node": "main.js" },
