@@ -17,8 +17,8 @@ your matches on your PC and shows your statistics.
 - **Players**: those you met, with your results with them and against them.
 - **Several PCs**: each PC that BakingCore follows has its own settings, to record
   its matches or not, and to say whether you play on it.
-- **Overlays**: two elements for the Overlay Editor plugin, the numbers of the
-  session and the last results.
+- **Overlays**: elements for the Overlay Editor plugin, with the numbers of the
+  session, the last results, and [the session around your boost](#around-the-boost).
 - **Stream Deck**: with the Stream Deck plugin, keys that show the streak and the
   numbers of the session, and one that begins a new session.
 
@@ -46,6 +46,22 @@ BakingCore must be open during the match. If it starts in the middle, earlier
 goals are missing from the list, but the score is right.
 
 The game does not give the rank or the MMR, so neither is here.
+
+## Around the boost
+
+![The three themes, with and without the players](docs/boost.png)
+
+“Session around the boost” is an element to show over the game while you play. It goes
+around the left of the boost gauge that the game draws: wins, losses, streak, and how many
+times you met each player of the match, with you or against you, in your whole history.
+
+- In the editor, drag it to the bottom right corner of the scene, where it snaps. A
+  faint gauge shows where the one of the game should be. If yours is larger or smaller,
+  resize the element from its top left corner.
+- Three themes: Dial, with a mark for each match of the session, Classic and Slant.
+- Under **Appearance**, choose it with or without the players. They can also
+  show at kickoffs only.
+- It hides in the menus, during goal replays and at the end of the match, and when you watch.
 
 ## For other plugins
 
@@ -75,7 +91,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | `forReplays` | What the Replays plugin needs to find the replay of a match |
 | `sessions` | Past sessions |
 | `groups` | Totals by playlist, arena, team size or day |
-| `players`, `player` | The players met |
+| `players`, `player` | The players met. Scenes can call the second one |
 | `startSession` | Begins a new session, from a Stream Deck for example |
 | `pressKey` | What the Stream Deck plugin calls |
 | `setResult`, `deleteMatch`, `configure` | Corrections and settings |
@@ -116,5 +132,5 @@ command.
 GPL-3.0-or-later, see [LICENSE](LICENSE). The contract is under the
 [MIT licence](contract/LICENSE).
 
-The package also has the Barlow font, under the SIL Open Font License, and Svelte, under
+The package also has the Barlow and Chakra Petch fonts, under the SIL Open Font License, and Svelte, under
 the MIT licence. Their texts are in its folder `dist/web/licenses`.
