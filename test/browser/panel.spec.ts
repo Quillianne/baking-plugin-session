@@ -92,3 +92,18 @@ test("shows what was seen of a match without a replay", async ({ app, page }) =>
   await card.getByRole("button", { name: "See the analysis" }).click();
   await expect.poll(() => app.asked()?.input).toMatchObject({ analysis: { touches: [[0.5, 0.5, 0]] } });
 });
+
+test("reminds of the matches without a replay", async ({ app, page }) => {
+  await app.matches(1);
+  await page.goto(app.panel);
+  await page.getByRole("button", { name: /Ranked 2v2/ }).first().click();
+  const card = page.getByRole("region", { name: "Replay of this match" });
+  await card.getByRole("button", { name: "No", exact: true }).click();
+  await expect(card).toContainText("No replay yet");
+  await page.goto(app.panel);
+  await page.reload();
+  const reminder = page.getByRole("group").filter({ hasText: /without (its|their) replay/ });
+  await reminder.getByText(/without (its|their) replay/).click();
+  await reminder.getByRole("button", { name: /Ranked 2v2/ }).first().click();
+  await expect(card).toContainText("No replay yet");
+});
