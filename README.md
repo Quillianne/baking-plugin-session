@@ -39,8 +39,10 @@ BakingCore gives to the plugin.
 
 A match seen by two PCs is recorded once, from the PC where you play.
 
-The settings list the accounts that are yours. If someone else played on this PC,
-remove their account: their matches stay in the history, as watched ones.
+Your accounts are those of “My accounts”, in the settings of BakingCore. If someone else
+played on this PC, remove theirs there: their matches stay in the history, as watched
+ones, and count again if you put it back. Before BakingCore 0.2.0-beta.7, this plugin
+keeps its own list, in its settings.
 
 BakingCore must be open during the match. If it starts in the middle, earlier
 goals are missing from the list, but the score is right.
@@ -96,7 +98,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | `pressKey` | What the Stream Deck plugin calls |
 | `setResult`, `deleteMatch`, `configure` | Corrections and settings |
 | `configurePc` | Records the matches of a PC or not, and says who plays there |
-| `accounts`, `removeAccount` | The accounts of the user |
+| `accounts`, `removeAccount` | The accounts of the user. BakingCore removes them itself since 0.2.0-beta.7 |
 
 ## Develop
 

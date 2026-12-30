@@ -1,7 +1,7 @@
 import type { Baking } from "@bakingcore/sdk";
 import { untrack } from "svelte";
 import type { Current, Functions, Pc, Settings } from "../../contract/index.d.ts";
-import { REPLAYS, SESSION } from "../shared/contract.ts";
+import { ACCOUNTS, REPLAYS, SESSION, type KeptAccounts } from "../shared/contract.ts";
 import type { Replays } from "./replays.ts";
 
 /** What the process of the plugin knows. */
@@ -9,6 +9,8 @@ export class History {
   current = $state.raw<Current>();
   settings = $state.raw<Settings>();
   pcs = $state.raw<Pc[]>([]);
+  /** The accounts that BakingCore keeps, if it does. */
+  kept = $state.raw<KeptAccounts>();
   /** Changes with the history: whatever reads it asks again. */
   revision = $state(0);
   readonly #baking: Baking;
@@ -18,6 +20,7 @@ export class History {
     baking.watch<Current>(`${SESSION}/current`, (current) => (this.current = current));
     baking.watch<Settings>(`${SESSION}/settings`, (settings) => (this.settings = settings));
     baking.watch<Pc[]>(`${SESSION}/pcs`, (pcs) => (this.pcs = pcs));
+    baking.watch<KeptAccounts>(`${ACCOUNTS}/list`, (kept) => (this.kept = kept));
     baking.watch<number>(`${SESSION}/revision`, (revision) => (this.revision = revision));
   }
 

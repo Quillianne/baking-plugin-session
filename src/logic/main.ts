@@ -1,7 +1,8 @@
 import { join } from "node:path";
 import { connect } from "@bakingcore/sdk";
 import type { Analysis, Functions } from "../../contract/index.d.ts";
-import { REPLAYS, SESSION } from "../shared/contract.ts";
+import { ACCOUNTS, REPLAYS, SESSION, type KeptAccounts } from "../shared/contract.ts";
+import { Accounts } from "./accounts.ts";
 import { keyLooks } from "./keys.ts";
 import { Recorder } from "./recorder.ts";
 import { LOCAL, Store } from "./store.ts";
@@ -9,6 +10,8 @@ import { LOCAL, Store } from "./store.ts";
 const baking = await connect();
 const store = new Store(join(process.env.BAKING_DATA ?? ".", "history.sqlite"));
 store.closeOpen();
+
+const accounts = new Accounts(store, (account) => baking.call(`${ACCOUNTS}/add`, account));
 
 let revision = 0;
 let shown = "";
@@ -18,6 +21,8 @@ function changed(): void {
   // Goes up even if the clock of the PC goes back.
   revision = Math.max(Date.now(), revision + 1);
   void baking.publish(`${SESSION}/revision`, revision);
+  // The match may have shown a new one.
+  accounts.share();
   refresh();
 }
 
@@ -150,9 +155,14 @@ handle("configurePc", ({ source, ...changes }) => {
 });
 handle("accounts", () => store.accounts());
 handle("removeAccount", ({ id }) => {
+  if (accounts.areKept) throw new Error("BakingCore keeps the accounts of the user, in its settings");
   store.removeAccount(id);
   configured();
   return null;
+});
+
+baking.watch<KeptAccounts>(`${ACCOUNTS}/list`, (kept) => {
+  if (accounts.receive(kept)) configured();
 });
 
 await baking.publish(`${SESSION}/settings`, store.settings);

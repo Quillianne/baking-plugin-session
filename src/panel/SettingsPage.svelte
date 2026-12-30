@@ -17,6 +17,10 @@
     return history.call("accounts", null);
   });
 
+  /** The one that BakingCore has may be there before any match. */
+  const nameOf = ({ id, name }: OwnAccount) =>
+    name || history.kept?.mine.find((kept) => `${kept.id}|0`.toLowerCase() === id.toLowerCase())?.name || id;
+
   const configure = (changes: Partial<Settings>) => attempt(() => history.call("configure", changes));
 
   async function attempt(action: () => Promise<unknown>) {
@@ -92,13 +96,15 @@
     {#if accounts.value?.length}
       <section>
         <h2>{t("accounts")}</h2>
-        <p class="soft">{t("accountsHelp")}</p>
+        <p class="soft">{t(history.kept ? "accountsKept" : "accountsHelp")}</p>
         <div class="card">
           {#each accounts.value as account (account.id)}
             <div class="line">
-              <strong>{account.name || account.id}</strong>
+              <strong>{nameOf(account)}</strong>
               <span class="soft">{countMatches(account.matches)}</span>
-              <button class="plain" onclick={() => (removing = account)}>{t("notMe")}</button>
+              {#if !history.kept}
+                <button class="plain" onclick={() => (removing = account)}>{t("notMe")}</button>
+              {/if}
             </div>
           {/each}
         </div>

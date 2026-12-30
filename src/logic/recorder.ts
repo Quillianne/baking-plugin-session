@@ -376,6 +376,8 @@ export class Recorder {
     let me = this.#store.pc(this.#source).mine
       ? live.players.find(({ shortcut }) => shortcut === live.local)
       : undefined;
+    // Someone else plays here with their own account.
+    if (me?.id && this.#store.isRemoved(me.id)) me = undefined;
     if (me?.id) this.#store.addAccount(me.id);
     // The game did not say who plays here, but this account already did.
     if (!me && !live.watching) {
