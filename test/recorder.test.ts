@@ -21,8 +21,13 @@ describe("a match", () => {
 
   test("counts as soon as it ends, and keeps what comes after", () => {
     const game = new Game();
-    game.open("A").kickOff().play(300).end(1);
+    game.open("A").kickOff();
+    // Its playlist shows from the beginning.
     expect(game.changes).toBe(1);
+    game.play(300);
+    expect(game.changes).toBe(1);
+    game.end(1);
+    expect(game.changes).toBe(2);
     const ended = game.last?.endedAt;
     const [me] = game.match.players;
     if (me) me.stats.score = 77;

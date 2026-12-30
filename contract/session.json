@@ -1,12 +1,12 @@
 {
   "name": "baking.session",
-  "version": "1.4",
+  "version": "1.5",
   "description": "The matches played, and their statistics.",
   "data": {
     "current": {
       "description": "The session under way. It changes as soon as a match ends.",
       "type": "object",
-      "required": ["session", "numbers", "streak", "recent"],
+      "required": ["session", "numbers", "streak", "recent", "playlist", "playlists"],
       "properties": {
         "session": {
           "description": "Null until the first match of a new session.",
@@ -137,6 +137,24 @@
                   "mvp": { "type": "boolean" }
                 }
               }
+            }
+          }
+        },
+        "playlist": {
+          "description": "The one of the match under way, or else of the last one, even before this session. Only matches that count. Null without one, or if the game did not tell.",
+          "type": ["integer", "null"]
+        },
+        "playlists": {
+          "description": "The same session, playlist by playlist, the most played first.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["playlist", "numbers", "streak", "recent"],
+            "properties": {
+              "playlist": { "description": "As numbered by the game.", "type": ["integer", "null"] },
+              "numbers": { "description": "As those of the whole session.", "type": "object" },
+              "streak": { "description": "As the one of the whole session.", "type": ["object", "null"] },
+              "recent": { "description": "As those of the whole session.", "type": "array", "maxItems": 20 }
             }
           }
         }

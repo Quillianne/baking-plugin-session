@@ -350,13 +350,15 @@ export class Recorder {
       const scorer = this.#scorers.get(goal);
       if (scorer !== undefined) goal.mine = scorer !== null && scorer.shortcut === me?.shortcut;
     }
+    const begins = live.id === undefined;
     live.id = this.#store.save(match, live.id);
     live.savedAt = now;
     live.dirty = false;
     if (match.done) {
       this.#ended(live.id, match.key);
-      this.#changed();
     }
+    // At its beginning, the playlist may be another one.
+    if (match.done || begins) this.#changed();
   }
 
   /**
