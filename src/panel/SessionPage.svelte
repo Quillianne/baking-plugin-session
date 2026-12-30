@@ -5,6 +5,7 @@
   import { Asked, type History } from "./history.svelte.ts";
   import { t } from "./language.ts";
   import MatchRow from "./MatchRow.svelte";
+  import MissingReplays from "./MissingReplays.svelte";
   import Problem from "./Problem.svelte";
   import Tiles from "./Tiles.svelte";
 
@@ -51,6 +52,7 @@
       </div>
     </section>
     <Tiles {numbers} />
+    <MissingReplays {history} {open} />
     <Problem message={matches.error} />
     {#if matches.value?.length}
       <section class="card list">
