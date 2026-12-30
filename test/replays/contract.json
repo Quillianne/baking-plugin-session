@@ -1,0 +1,6 @@
+{
+  "name": "baking.replays",
+  "version": "1.0",
+  "data": { "asked": {} },
+  "functions": { "seen": {}, "find": {}, "answer": {}, "open": {}, "show": {}, "propose": {} }
+}

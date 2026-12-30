@@ -63,3 +63,32 @@ test("keeps the settings", async ({ app, page }) => {
   await expect(page.getByLabel("Begin a new session after")).toHaveValue("2.5");
   await expect(page.getByLabel("Count offline matches")).toBeChecked();
 });
+
+test("finds the replay of a match, shows it and opens it", async ({ app, page }) => {
+  await app.matches(1);
+  await page.goto(app.panel);
+  await page.getByRole("button", { name: "History" }).click();
+  await page.getByRole("button", { name: /Ranked 2v2/ }).last().click();
+  const card = page.getByRole("region", { name: "Replay of this match" });
+  await expect(card).toContainText("Is it the right one?");
+  await card.getByRole("button", { name: "Yes" }).click();
+  await card.getByRole("button", { name: "See the analysis" }).click();
+  await expect.poll(() => app.asked()).toEqual({ name: "show", input: { source: "local", name: "ABC" } });
+
+  await card.getByRole("button", { name: "Open in the game" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Open in the game" }).click();
+  await expect(card).toContainText("Opened in the game");
+  expect(app.asked()?.input).toMatchObject({ evenPlaying: true });
+});
+
+test("shows what was seen of a match without a replay", async ({ app, page }) => {
+  await app.matches(1);
+  await page.goto(app.panel);
+  await page.getByRole("button", { name: "History" }).click();
+  await page.getByRole("button", { name: /Ranked 2v2/ }).last().click();
+  const card = page.getByRole("region", { name: "Replay of this match" });
+  await card.getByRole("button", { name: "No", exact: true }).click();
+  await expect(card).toContainText("No replay yet");
+  await card.getByRole("button", { name: "See the analysis" }).click();
+  await expect.poll(() => app.asked()?.input).toMatchObject({ analysis: { touches: [[0.5, 0.5, 0]] } });
+});
