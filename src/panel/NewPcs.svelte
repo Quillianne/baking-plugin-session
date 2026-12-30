@@ -19,7 +19,7 @@
 </script>
 
 {#each asked as { source, name } (source)}
-  <section class="card">
+  <section class="notice">
     <h2>{t("newPc", { name: name || t("otherPc") })}</h2>
     <p class="soft">{t("newPcHelp")}</p>
     <div>
@@ -34,14 +34,12 @@
 <style>
   section {
     display: grid;
-    gap: 6px;
-    margin-bottom: 16px;
-    padding: 20px;
+    gap: 2px;
   }
   div {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
+    gap: 6px;
+    margin-top: 6px;
   }
 </style>

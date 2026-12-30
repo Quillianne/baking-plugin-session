@@ -41,72 +41,102 @@
   }
 </script>
 
-<nav>
-  {#each tabs as name (name)}
-    <button aria-current={tab === name ? "page" : undefined} onclick={() => show(name)}>{t(name)}</button>
-  {/each}
-</nav>
+<div class="page">
+  <nav>
+    {#each tabs as name (name)}
+      <button aria-current={tab === name ? "page" : undefined} onclick={() => show(name)}>{t(name)}</button>
+    {/each}
+  </nav>
 
-<main>
-  <NewPcs {history} />
-  <Doubts {history} />
-  {#if match !== undefined}
-    <MatchPage {history} id={match} {close} {showPlayer} />
-  {/if}
-  <!-- Kept behind a match, so that the list and its filters are still there afterwards. -->
-  <div hidden={match !== undefined}>
-    {#if tab === "session"}
-      <SessionPage {history} {open} />
-    {:else if tab === "history"}
-      <HistoryPage {history} {open} bind:player />
-    {:else if tab === "statistics"}
-      <StatisticsPage {history} />
-    {:else if tab === "players"}
-      <PlayersPage {history} {showPlayer} />
-    {:else}
-      <SettingsPage {history} />
+  <main>
+    <NewPcs {history} />
+    <Doubts {history} />
+    {#if match !== undefined}
+      <MatchPage {history} id={match} {close} {showPlayer} />
     {/if}
-  </div>
-</main>
+    <!-- Kept behind a match, so that the list and its filters are still there afterwards. -->
+    <div hidden={match !== undefined}>
+      {#if tab === "session"}
+        <SessionPage {history} {open} />
+      {:else if tab === "history"}
+        <HistoryPage {history} {open} bind:player />
+      {:else if tab === "statistics"}
+        <StatisticsPage {history} />
+      {:else if tab === "players"}
+        <PlayersPage {history} {showPlayer} />
+      {:else}
+        <SettingsPage {history} />
+      {/if}
+    </div>
+  </main>
+</div>
 
 <style>
+  .page {
+    display: flex;
+    min-height: 100vh;
+  }
+  /* In sight while the page scrolls. */
   nav {
     position: sticky;
     top: 0;
-    z-index: 2;
-    display: flex;
-    gap: 4px;
-    padding: 0 max(24px, (100% - 960px) / 2);
-    border-bottom: 1px solid var(--line);
-    background: var(--ground);
-    overflow-x: auto;
+    flex: none;
+    align-self: flex-start;
+    width: 190px;
+    height: 100vh;
+    padding: 8px 0;
+    background: var(--surface);
+    overflow-y: auto;
   }
   nav button {
-    padding: 14px 12px 12px;
+    display: block;
+    width: 100%;
+    padding: 7px 16px;
     border: 0;
-    border-bottom: 2px solid transparent;
     background: none;
-    color: var(--soft);
-    font-weight: 500;
-    white-space: nowrap;
+    font-weight: 600;
+    text-align: left;
     cursor: pointer;
   }
-  nav button:first-child {
-    margin-left: -12px;
-  }
-  nav button:hover,
-  nav button[aria-current] {
-    color: var(--text);
+  nav button:hover {
+    background: var(--button-hover);
   }
   nav button[aria-current] {
-    border-color: var(--accent);
+    background: var(--chosen);
+    color: var(--on-chosen);
   }
   nav button:focus-visible {
-    outline-offset: -4px;
+    outline-offset: -2px;
   }
   main {
-    max-width: 1008px;
-    margin: 0 auto;
-    padding: 24px;
+    flex: 1;
+    min-width: 0;
+    max-width: 1200px;
+    padding: 12px 24px 24px;
+  }
+  @media (max-width: 820px) {
+    nav {
+      width: 150px;
+    }
+    main {
+      padding-inline: 16px;
+    }
+  }
+  @media (max-width: 600px) {
+    .page {
+      display: block;
+    }
+    nav {
+      z-index: 2;
+      display: flex;
+      width: auto;
+      height: auto;
+      padding: 0;
+      overflow-x: auto;
+    }
+    nav button {
+      width: auto;
+      white-space: nowrap;
+    }
   }
 </style>

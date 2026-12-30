@@ -35,7 +35,7 @@
 
 {#if history.settings}
   <div class="stack">
-    <div class="card">
+    <div>
       <label>
         <span>{t("pause")}<small>{t("pauseHelp")}</small></span>
         <span class="value">
@@ -70,10 +70,10 @@
         />
       </label>
     </div>
-    <section>
+    <section class="card">
       <h2>{t("pcs")}</h2>
       <p class="soft">{t("pcsHelp")}</p>
-      <div class="card">
+      <div>
         {#each history.pcs as { source, name, record, mine } (source)}
           {const title = $derived(source === "local" ? t("thisPc") : name || t("otherPc"))}
           <div class="line" role="group" aria-label={title}>
@@ -102,10 +102,10 @@
       </div>
     </section>
     {#if accounts.value?.length}
-      <section>
+      <section class="card">
         <h2>{t("accounts")}</h2>
         <p class="soft">{t(history.kept ? "accountsKept" : "accountsHelp")}</p>
-        <div class="card">
+        <div>
           {#each accounts.value as account (account.id)}
             <div class="line">
               <strong>{nameOf(account)}</strong>
@@ -136,38 +136,36 @@
 {/if}
 
 <style>
-  .card {
-    padding: 4px 20px;
-  }
   section {
     display: grid;
-    gap: 4px;
+    gap: 2px;
   }
-  section .card {
-    margin-top: 8px;
+  section > div {
+    margin-top: 4px;
   }
   .line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 24px;
-    padding: 12px 0;
+    min-height: 40px;
+    padding: 5px 0;
   }
   .line strong {
     flex: 1;
-    font-weight: 500;
+    font-weight: 600;
   }
   .line label {
     display: flex;
     align-items: center;
     gap: 8px;
   }
-  .card > label {
+  .stack > div > label {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    padding: 16px 0;
+    padding: 8px 0;
   }
   .line + .line,
   label + label:not(.line label) {

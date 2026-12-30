@@ -30,7 +30,7 @@
 
 {#if asked.value}
   {const { doubt, match } = $derived(asked.value)}
-  <section class="card" aria-label={t("doubt")}>
+  <section class="notice" aria-label={t("doubt")}>
     <div>
       <h2>{t("doubt")}</h2>
       <p class="soft">
@@ -55,17 +55,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
-    margin-bottom: 16px;
+    gap: 8px 16px;
   }
   div:first-child {
     flex: 1 1 320px;
     display: grid;
-    gap: 4px;
+    gap: 2px;
   }
   .buttons {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
 </style>

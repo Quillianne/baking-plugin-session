@@ -44,6 +44,6 @@
     overflow-x: auto;
   }
   h2 {
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
 </style>

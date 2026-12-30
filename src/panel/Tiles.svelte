@@ -35,24 +35,19 @@
   dl {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 1px;
+    gap: 10px 16px;
     margin: 0;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--line);
-    overflow: hidden;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
   }
   div {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 6px;
-    padding: 14px 16px;
-    background: var(--surface);
   }
   dt {
     color: var(--soft);
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1.3;
   }
   small {
@@ -62,7 +57,7 @@
   }
   dd {
     margin: 0;
-    font: 600 26px/1 var(--title);
+    font: 400 19px/1.4 var(--title);
     white-space: nowrap;
   }
   @media (max-width: 860px) {

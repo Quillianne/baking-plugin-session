@@ -48,7 +48,7 @@
     {/if}
   {:else if asked.value}
     {const { numbers, step, periods, playlists, arenas } = $derived(asked.value)}
-    <section class="card record">
+    <section class="record">
       <p><strong>{winRate(numbers)}</strong> <span class="soft">{t("winRate")}</span></p>
       <p><strong class="good">{whole(numbers.wins)}</strong> <span class="soft">{t("wins")}</span></p>
       <p><strong class="bad">{whole(numbers.losses)}</strong> <span class="soft">{t("losses")}</span></p>
@@ -89,7 +89,7 @@
         </header>
         <Chart
           title={t("overTime", { name: t(measure) })}
-          colors={{ up: "var(--accent)" }}
+          colors={{ up: "var(--accent-text)" }}
           bars={periods.map(({ label, numbers }) => ({
             label,
             up: numbers[measure] / numbers.matches,
@@ -111,19 +111,18 @@
   .record {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px 40px;
+    gap: 8px 28px;
   }
   .record p {
     display: grid;
-    gap: 4px;
   }
   .record strong {
-    font: 700 48px/0.9 var(--title);
+    font: 400 34px/1.2 var(--title);
   }
   .charts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
-    gap: 16px;
+    gap: 14px 24px;
   }
   .charts .card {
     min-width: 0;
@@ -133,22 +132,22 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    min-height: 36px;
-    margin-bottom: 12px;
+    min-height: 30px;
+    margin-bottom: 8px;
   }
   h2 small {
-    font: 400 14px/1 Barlow, system-ui, sans-serif;
+    font-size: 12.5px;
+    font-weight: 400;
   }
   .legend {
     display: flex;
     gap: 12px;
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .legend i {
     display: inline-block;
     width: 10px;
     height: 10px;
     margin-right: 6px;
-    border-radius: 3px;
   }
 </style>

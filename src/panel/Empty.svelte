@@ -4,7 +4,7 @@
   const { title, help, children }: { title: string; help?: string; children?: Snippet } = $props();
 </script>
 
-<div class="card">
+<div>
   <h2>{title}</h2>
   {#if help}<p class="soft">{help}</p>{/if}
   {@render children?.()}
@@ -13,12 +13,13 @@
 <style>
   div {
     display: grid;
-    justify-items: center;
-    gap: 8px;
-    padding: 48px 24px;
-    text-align: center;
+    justify-items: start;
+    gap: 2px;
+  }
+  div :global(button) {
+    margin-top: 8px;
   }
   p {
-    max-width: 48ch;
+    max-width: 60ch;
   }
 </style>

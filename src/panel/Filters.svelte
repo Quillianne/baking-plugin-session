@@ -70,6 +70,6 @@
   div {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
   }
 </style>

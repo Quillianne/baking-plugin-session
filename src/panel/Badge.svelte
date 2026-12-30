@@ -18,12 +18,11 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    background: var(--raised);
+    width: 22px;
+    height: 22px;
+    background: var(--surface);
     color: var(--soft);
-    font: 700 17px/1 var(--title);
+    font: 400 13px/1 var(--title);
   }
   .badge.win {
     background: color-mix(in srgb, var(--good) 20%, transparent);

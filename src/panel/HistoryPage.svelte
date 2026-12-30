@@ -71,7 +71,7 @@
           <span class="bad">{session.numbers.losses} {t("lossLetter")}</span>
         </span>
       </header>
-      <div class="card">
+      <div>
         {#each matches as match (match.id)}<MatchRow {match} {open} />{/each}
       </div>
     </section>
@@ -95,7 +95,7 @@
     display: flex;
     align-items: baseline;
     gap: 12px;
-    margin: 8px 0;
+    margin: 0 0 6px;
   }
   h2::first-letter {
     text-transform: uppercase;
@@ -104,10 +104,7 @@
     display: flex;
     gap: 12px;
     margin-left: auto;
-    font: 600 18px/1 var(--title);
-  }
-  .card {
-    padding: 8px;
+    font: 400 15px/1 var(--title);
   }
   .stack > button {
     justify-self: center;
