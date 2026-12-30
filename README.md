@@ -5,6 +5,8 @@ your matches on your PC and shows your statistics.
 
 ![Statistics of an invented history](docs/statistics.png)
 
+Its page is *My matches* in the menu of BakingCore.
+
 - **Session**: wins, losses and averages since you began to play. A new one
   begins after a long pause, or when you ask. Once you play several modes, it also
   shows the numbers of each.
