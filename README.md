@@ -12,6 +12,7 @@ your matches on your PC and shows your statistics.
 - **Replays**: with the Replays plugin, which it needs, each match finds its replay by
   itself once you save it in the game. One button opens it in the game, another shows its
   analysis. Without a replay, the analysis shows what was seen during the match.
+  The matches that miss theirs are listed while the game still has them.
 - **Statistics**: by period, mode and arena.
 - **Players**: those you met, with your results with them and against them.
 - **Several PCs**: each PC that BakingCore follows has its own settings, to record
