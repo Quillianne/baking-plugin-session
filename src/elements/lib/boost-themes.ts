@@ -37,7 +37,7 @@ const words = {
   loss: t("L", "D"),
   wins: t("WINS", "VICTOIRES"),
   losses: t("LOSSES", "DÉFAITES"),
-  streak: t("STREAK", "SÉRIE"),
+  streak: t("STREAK", "D’AFFILÉE"),
   with: t("with", "avec"),
   against: t("vs", "contre"),
   unknown: t("new", "nouveau"),

@@ -18,7 +18,7 @@ export function keyLooks({ numbers, streak }: Current): Record<string, KeyLook> 
   return {
     streak: {
       title: streak ? results[streak.result] : "–",
-      subtitle: t("Streak", "Série"),
+      subtitle: t("Streak", "D’affilée"),
       ...(streak && { color: COLORS[streak.result] }),
     },
     record: { title: `${wins} - ${losses}`, subtitle: t("Record", "Bilan") },
