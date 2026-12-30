@@ -1,8 +1,9 @@
 import { Ajv } from "ajv";
 import { expect, test } from "vitest";
 import contract from "../contract/session.json" with { type: "json" };
-import type { Functions } from "../contract/index.d.ts";
+import type { Functions, Match } from "../contract/index.d.ts";
 import { keyLooks } from "../src/logic/keys.ts";
+import type { Recorded, Store } from "../src/logic/store.ts";
 import { Game } from "./game.ts";
 
 const ajv = new Ajv({ strict: false });
@@ -15,6 +16,16 @@ function expectValid(schema: object, value: unknown): void {
 const outputs = contract.functions as Record<string, { output: object }>;
 const output = (name: keyof Functions) => outputs[name]?.output as object;
 
+/** A match as it would come from a replay. */
+function recorded(store: Store, id: number): Recorded {
+  const { startedAt, endedAt, ending, arena, playlist, online, partial, overtime, seconds, score, winner, players, goals } =
+    store.match(id) as Match;
+  return {
+    source: "local", key: "", origin: null, done: true,
+    startedAt, endedAt, ending, arena, playlist, online, partial, overtime, seconds, score, winner, players, goals,
+  };
+}
+
 test("everything that is shared follows the contract", () => {
   const game = new Game();
   expectValid(contract.data.current, game.store.current(game.now));
@@ -23,6 +34,8 @@ test("everything that is shared follows the contract", () => {
   game.open("D").kickOff().play(5).leave();
 
   const { store } = game;
+  const [seen] = store.matches({}, 1).matches;
+  if (seen) store.addFromReplay({ ...recorded(store, seen.id), key: "E" }, { replay: "E", complete: false, now: game.now });
   expectValid(contract.data.current, store.current(game.now));
   expectValid(contract.data.keys, keyLooks(store.current(game.now)));
   expectValid(contract.data.settings, store.settings);
