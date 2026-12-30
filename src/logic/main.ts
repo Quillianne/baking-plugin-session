@@ -3,6 +3,7 @@ import { BakingError, connect, ErrorCode } from "@bakingcore/sdk";
 import type { Analysis, Functions } from "../../contract/index.d.ts";
 import { ACCOUNTS, REPLAYS, SESSION, type KeptAccounts } from "../shared/contract.ts";
 import { Accounts } from "./accounts.ts";
+import { Importer } from "./importer.ts";
 import { keyLooks } from "./keys.ts";
 import { Recorder } from "./recorder.ts";
 import { LOCAL, Store } from "./store.ts";
@@ -44,7 +45,7 @@ function configured(): void {
 
 function handle<N extends keyof Functions>(
   name: N,
-  action: (input: Functions[N][0]) => Functions[N][1],
+  action: (input: Functions[N][0]) => Functions[N][1] | Promise<Functions[N][1]>,
 ): void {
   baking.handle<Functions[N][0]>(`${SESSION}/${name}`, action);
 }
@@ -79,6 +80,20 @@ function recorderOf(source: string): Recorder {
   return recorder;
 }
 
+const isBusy = () => [...recorders.values()].some((recorder) => recorder.isBusy);
+
+const LOOK_EVERY = 10 * 60_000;
+/** The first time, there may be hundreds of files. */
+const REPLAYS_TIMEOUT = 60_000;
+/** The matches that nobody followed, such as those of a console. */
+const importer = new Importer({
+  store,
+  ask: (name, input) => baking.call(`${REPLAYS}/${name}`, input, { timeoutMs: REPLAYS_TIMEOUT }),
+  isBusy,
+  changed,
+  warn: (message) => baking.log.warn(message),
+});
+
 let linked = [LOCAL];
 function publishPcs(): void {
   void baking.publish(`${SESSION}/pcs`, linked.map((source) => store.pc(source)));
@@ -100,7 +115,11 @@ baking.game.onState((state, source) => recorderOf(source).onState(state, Date.no
 baking.game.onEvent((event, source) => recorderOf(source).onEvent(event, Date.now()), { source: "all" });
 setInterval(() => {
   for (const recorder of recorders.values()) recorder.tick(Date.now());
+  // It stopped for a match.
+  if (importer.isWaiting && !isBusy()) importer.look();
 }, 1_000);
+// For a Replays plugin that came or was updated since the start.
+setInterval(() => importer.look(), LOOK_EVERY);
 setInterval(refresh, 30_000);
 baking.onStop(() => {
   for (const recorder of recorders.values()) recorder.stop(Date.now());
@@ -114,7 +133,7 @@ handle("matches", (input) => {
 });
 handle("match", ({ id }) => store.match(id));
 handle("forReplays", ({ id }) => store.forReplays(id));
-handle("sessions", (input) => store.sessions(input?.limit ?? 50, input?.before));
+handle("sessions", (input) => store.sessions(input?.limit ?? 50, input?.before, input?.id));
 handle("groups", ({ by, filter }) => store.groups(by, filter ?? {}));
 handle("players", (input) => {
   const { search = "", limit = 50, offset = 0 } = input ?? {};
@@ -139,7 +158,7 @@ handle("setResult", ({ id, result }) => {
 handle("deleteMatch", ({ id }) => {
   const key = store.keyOf(id);
   if (key !== null) for (const recorder of recorders.values()) recorder.forget(key);
-  store.deleteMatch(id);
+  store.removeMatch(id);
   changed();
   return null;
 });
@@ -147,8 +166,11 @@ handle("configure", (settings) => {
   store.configure(settings);
   void baking.publish(`${SESSION}/settings`, store.settings);
   changed();
+  importer.look();
   return null;
 });
+handle("doubts", () => importer.doubts);
+handle("settleDoubt", (input) => importer.settle(input));
 handle("configurePc", ({ source, ...changes }) => {
   store.configurePc(source, { ...changes, chosen: true });
   configured();
@@ -166,6 +188,9 @@ handle("removeAccount", ({ id }) => {
 baking.watch<KeptAccounts>(`${ACCOUNTS}/list`, (kept) => {
   if (accounts.receive(kept)) configured();
 });
+
+// At the start too, and once the user says that another account is theirs.
+baking.watch(`${REPLAYS}/playedRevision`, () => importer.look());
 
 await baking.publish(`${SESSION}/settings`, store.settings);
 publishPcs();
