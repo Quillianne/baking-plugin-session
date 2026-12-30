@@ -16,7 +16,7 @@
   },
   "provides": ["contract/session.json"],
   "uses": {
-    "baking.replays": "1.0",
+    "baking.replays": { "version": "1.0", "optional": true },
     "baking.accounts": { "version": "1.0", "optional": true }
   },
   "extends": [

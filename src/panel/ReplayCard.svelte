@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { BakingError, ErrorCode } from "@bakingcore/sdk";
   import type { ForReplays, Match } from "../../contract/index.d.ts";
   import { arenaName } from "../shared/names.ts";
   import Dialog from "./Dialog.svelte";
@@ -21,6 +22,8 @@
   let found = $state.raw<Found | null>(null);
   let obstacle = $state<Obstacle | null>(null);
   let problem = $state<string>();
+  /** The Replays plugin is not there, or is off. */
+  let absent = $state(false);
   let asked = $state(false);
   let opened = $state(false);
   let leaving = $state(false);
@@ -44,8 +47,11 @@
         if (stopped) return;
         found = answer.value;
         obstacle = answer.problem;
+        absent = false;
       } catch (error) {
-        if (!stopped) problem = message(error);
+        if (stopped) return;
+        absent = error instanceof BakingError && error.code === ErrorCode.Unavailable;
+        if (!absent) problem = message(error);
       }
       if (!stopped && found?.status !== "found") timer = setTimeout(look, LOOK_EVERY);
     }
@@ -93,7 +99,11 @@
     });
 </script>
 
-{#if known && (found || obstacle || problem)}
+{#if absent}
+  <section class="card" aria-label={t("replay")}>
+    <p class="soft">{t("replayAbsent")}</p>
+  </section>
+{:else if known && (found || obstacle || problem)}
   <section class="card" aria-label={t("replay")}>
     <div class="text">
       <h2>{t("replay")}</h2>

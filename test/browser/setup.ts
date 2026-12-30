@@ -20,10 +20,12 @@ export interface App {
 }
 
 /** The match to simulate: the name of a scenario, or what is in its file. */
-export const test = base.extend<{ scenario: string | object; app: App }>({
+export const test = base.extend<{ scenario: string | object; withReplays: boolean; app: App }>({
   scenario: ["player", { option: true }],
+  /** With the stand-in for the Replays plugin. */
+  withReplays: [true, { option: true }],
 
-  app: async ({ scenario, page }, use) => {
+  app: async ({ scenario, withReplays, page }, use) => {
     const home = await mkdtemp(join(tmpdir(), "baking-session-"));
     let match = scenario;
     if (typeof match !== "string") {
@@ -35,7 +37,7 @@ export const test = base.extend<{ scenario: string | object; app: App }>({
     const replays = fileURLToPath(new URL("../replays", import.meta.url));
     const child = spawn(
       process.env.BAKING ?? "baking",
-      ["dev", "--port", "0", "--speed", "30", "--scenario", match as string, plugin, replays],
+      ["dev", "--port", "0", "--speed", "30", "--scenario", match as string, plugin, ...(withReplays ? [replays] : [])],
       { env: { ...process.env, HOME: home, USERPROFILE: home } },
     );
     let output = "";
@@ -59,7 +61,7 @@ export const test = base.extend<{ scenario: string | object; app: App }>({
       const baking = await Baking.open(`ws://${host}/api`, token);
       const call: App["call"] = (name, input) => baking.call(`baking.session@1/${name}`, input);
       let asked: ReturnType<App["asked"]>;
-      baking.watch<NonNullable<typeof asked>>("baking.replays@1/asked", (next) => (asked = next));
+      if (withReplays) baking.watch<NonNullable<typeof asked>>("baking.replays@1/asked", (next) => (asked = next));
       await use({
         panel,
         call,
