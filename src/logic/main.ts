@@ -111,12 +111,18 @@ baking.game.onSources((sources) => {
   }
   publishPcs();
 });
+/** Goes on with the replays as soon as the match that stopped it is over. */
+function resume(): void {
+  if (importer.isWaiting && !isBusy()) void importer.look();
+}
 baking.game.onState((state, source) => recorderOf(source).onState(state, Date.now()), { source: "all", maxRate: 10 });
-baking.game.onEvent((event, source) => recorderOf(source).onEvent(event, Date.now()), { source: "all" });
+baking.game.onEvent((event, source) => {
+  recorderOf(source).onEvent(event, Date.now());
+  resume();
+}, { source: "all" });
 setInterval(() => {
   for (const recorder of recorders.values()) recorder.tick(Date.now());
-  // It stopped for a match.
-  if (importer.isWaiting && !isBusy()) importer.look();
+  resume();
 }, 1_000);
 // For a Replays plugin that came or was updated since the start.
 setInterval(() => importer.look(), LOOK_EVERY);
