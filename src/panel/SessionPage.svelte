@@ -33,7 +33,7 @@
   {const { numbers, streak, playlists } = $derived(current)}
   {const session = $derived(current.session)}
   <div class="stack">
-    <section class="card">
+    <section class="top">
       <div class="record">
         <p><strong class="good">{numbers.wins}</strong> <span>{t("wins")}</span></p>
         <p><strong class="bad">{numbers.losses}</strong> <span>{t("losses")}</span></p>
@@ -65,7 +65,7 @@
     <MissingReplays {history} {open} />
     <Problem message={matches.error} />
     {#if matches.value?.length}
-      <section class="card list">
+      <section>
         {#each matches.value as match (match.id)}<MatchRow {match} {open} />{/each}
       </section>
     {/if}
@@ -83,24 +83,22 @@
 {/if}
 
 <style>
-  section:first-child {
+  .top {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 16px 32px;
-    padding: 24px;
+    gap: 12px 32px;
   }
   .record {
     display: flex;
-    gap: 40px;
+    gap: 28px;
   }
   .record p {
     display: grid;
-    gap: 4px;
   }
   .record strong {
-    font: 700 64px/0.9 var(--title);
+    font: 400 40px/1.2 var(--title);
   }
   .record span {
     color: var(--soft);
@@ -108,13 +106,10 @@
   .about {
     display: grid;
     justify-items: end;
-    gap: 4px;
+    gap: 2px;
     text-align: right;
   }
   .about button {
-    margin-bottom: 8px;
-  }
-  .list {
-    padding: 8px;
+    margin-bottom: 6px;
   }
 </style>

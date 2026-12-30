@@ -64,11 +64,10 @@
   {#if match === null}
     <p class="soft">{t("gone")}</p>
   {:else if match}
-    <header class="card">
+    <header>
       <div class="score">
         <span class="blue">{t("blue")}</span>
         <strong class="blue">{match.score.blue}</strong>
-        <span class="soft">–</span>
         <strong class="orange">{match.score.orange}</strong>
         <span class="orange">{t("orange")}</span>
       </div>
@@ -177,46 +176,61 @@
   }
   header {
     display: grid;
-    justify-items: center;
-    gap: 6px;
-    text-align: center;
+    gap: 2px;
   }
   header p {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     gap: 8px;
   }
   .score {
-    display: grid;
-    grid-template-columns: 1fr auto auto auto 1fr;
-    align-items: center;
-    gap: 16px;
-    font: 600 21px/1 var(--title);
+    display: flex;
+    margin-bottom: 8px;
+    font: 400 15px/44px var(--title);
+    text-transform: uppercase;
   }
-  .score span:first-child {
-    text-align: right;
+  .score > * {
+    padding: 0 12px;
   }
   .score strong {
-    font-size: 64px;
-    line-height: 0.9;
+    padding: 0 14px;
+    font-size: 26px;
+    font-weight: 400;
   }
-  .blue {
-    color: var(--blue);
+  .score .blue {
+    background: var(--blue);
+    color: var(--paper);
   }
-  .orange {
-    color: var(--orange);
+  .score .orange {
+    background: var(--orange);
+    color: var(--ink);
   }
   section {
     overflow-x: auto;
   }
   th.blue,
   th.orange {
-    font: 600 18px/1 var(--title);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  th.blue::before,
+  th.orange::before,
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 7px;
+    background: var(--blue);
+    content: "";
+  }
+  th.orange::before,
+  .dot.orange {
+    background: var(--orange);
   }
   tbody + thead th {
-    padding-top: 24px;
+    padding-top: 14px;
   }
   td:first-child {
     width: 40%;
@@ -249,15 +263,12 @@
     text-decoration: underline;
   }
   .tag {
-    padding: 0 7px;
-    border-radius: 99px;
-    background: var(--raised);
     color: var(--soft);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 400;
   }
   ol {
-    margin: 8px 0 0;
+    margin: 4px 0 0;
     padding: 0;
     list-style: none;
   }
@@ -265,17 +276,14 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 6px 0;
+    padding: 4px 0;
   }
   .at {
     width: 44px;
     text-align: right;
   }
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: currentColor;
+  li .dot {
+    margin: 0;
   }
   .speed {
     margin-left: auto;
@@ -284,30 +292,29 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 8px 16px;
   }
   .choice {
     display: flex;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    overflow: hidden;
   }
   .choice button {
-    min-height: 34px;
-    padding: 0 14px;
+    min-height: 30px;
+    padding: 0 12px;
     border: 0;
-    background: none;
+    background: var(--button);
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
   }
-  .choice button + button {
-    border-left: 1px solid var(--line);
+  .choice button:hover {
+    background: var(--button-hover);
   }
   .choice button:focus-visible {
     outline-offset: -3px;
   }
   .choice button[aria-pressed="true"] {
-    background: var(--raised);
-    font-weight: 600;
+    background: var(--chosen);
+    color: var(--on-chosen);
   }
   .actions .danger {
     margin-left: auto;

@@ -49,14 +49,11 @@
     return whole ? Math.max(1, Math.round(nice)) : nice;
   }
 
-  /** A bar whose far end is round. */
   function shape(index: number, height: number, up: boolean): string {
-    const r = Math.min(4, thick / 2, height);
     const start = x(index) - thick / 2;
     const way = up ? -1 : 1;
     const base = zero + (below > 0 ? way : 0);
-    const end = base + way * height;
-    return `M${start} ${base}V${end - way * r}Q${start} ${end} ${start + r} ${end}H${start + thick - r}Q${start + thick} ${end} ${start + thick} ${end - way * r}V${base}Z`;
+    return `M${start} ${base}V${base + way * height}H${start + thick}V${base}Z`;
   }
 </script>
 
@@ -138,7 +135,7 @@
     opacity: 0.45;
   }
   g:focus-visible rect {
-    stroke: var(--accent);
+    stroke: var(--accent-text);
     stroke-width: 2;
   }
   .bubble {
@@ -147,9 +144,7 @@
     z-index: 1;
     display: grid;
     padding: 8px 12px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--raised);
+    background: var(--surface);
     font-size: 13px;
     white-space: nowrap;
     pointer-events: none;
@@ -162,7 +157,6 @@
     width: 12px;
     height: 3px;
     margin-right: 4px;
-    border-radius: 2px;
     vertical-align: middle;
   }
 </style>

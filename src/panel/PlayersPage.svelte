@@ -30,7 +30,7 @@
   <input type="search" aria-label={t("search")} placeholder={t("search")} bind:value={search} oninput={() => (pages = 1)} />
   <Problem message={found.error} />
   {#if found.value?.players.length}
-    <div class="card">
+    <div class="players">
       <table>
         <thead>
           <tr>
@@ -74,8 +74,7 @@
   input {
     width: min(100%, 320px);
   }
-  .card {
-    padding: 12px 20px;
+  .players {
     overflow-x: auto;
   }
   td button {
@@ -83,7 +82,7 @@
     padding: 0;
     border: 0;
     background: none;
-    font-weight: 500;
+    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     cursor: pointer;

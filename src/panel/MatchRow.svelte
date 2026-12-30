@@ -48,27 +48,27 @@
     align-items: center;
     gap: 16px;
     width: 100%;
-    min-height: 56px;
-    padding: 6px 12px;
+    min-height: 44px;
+    padding: 4px 0;
     border: 0;
-    border-radius: 8px;
+    border-top: 1px solid var(--line);
     background: none;
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
   }
   button:hover {
-    background: var(--raised);
+    background: var(--surface);
   }
   .score {
-    width: 56px;
-    font: 700 22px/1 var(--title);
+    width: 44px;
+    font: 400 17px/1 var(--title);
   }
   .where {
     display: grid;
     flex: 1 1 140px;
     min-width: 0;
-    line-height: 1.35;
+    line-height: 1.3;
   }
   .where span {
     overflow: hidden;
@@ -78,21 +78,13 @@
     font-size: 13px;
   }
   .mode {
-    font-weight: 500;
+    font-weight: 600;
   }
   .notes {
     display: flex;
-    gap: 6px;
-  }
-  .notes span {
-    padding: 1px 8px;
-    border-radius: 99px;
-    background: var(--raised);
+    gap: 12px;
     color: var(--soft);
-    font-size: 13px;
-  }
-  button:hover .notes span {
-    background: var(--ground);
+    font-size: 12.5px;
   }
   .me {
     display: flex;
@@ -101,7 +93,7 @@
   }
   .me b {
     color: var(--text);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
   }
   @media (max-width: 820px) {

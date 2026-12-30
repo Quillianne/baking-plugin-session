@@ -159,15 +159,15 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
+    gap: 8px 16px;
   }
   .text {
     flex: 1 1 320px;
     display: grid;
-    gap: 4px;
+    gap: 2px;
   }
   .buttons {
     display: flex;
-    gap: 8px;
+    gap: 6px;
   }
 </style>

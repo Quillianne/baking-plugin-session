@@ -35,9 +35,9 @@
 <style>
   summary {
     cursor: pointer;
-    font-weight: 500;
+    font-weight: 600;
   }
   p {
-    margin: 8px 0;
+    margin: 4px 0 8px;
   }
 </style>
