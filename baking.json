@@ -1,7 +1,7 @@
 {
   "id": "baking.session",
   "name": "Session",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "api": 2,
   "description": "Keeps your matches on this PC and shows your statistics.",
   "author": "Quillianne",
@@ -12,7 +12,7 @@
   "logic": { "node": "dist/main.js" },
   "web": "dist/web",
   "pages": {
-    "history": { "kind": "panel", "title": "Session", "file": "panel.html" }
+    "history": { "kind": "panel", "title": { "en": "My matches", "fr": "Mes matchs" }, "file": "panel.html" }
   },
   "provides": ["contract/session.json"],
   "uses": {
@@ -85,7 +85,7 @@
         "state": "baking.session@1/keys",
         "press": "baking.session@1/pressKey",
         "keys": [
-          { "id": "streak", "title": { "en": "Streak", "fr": "Série" }, "displayOnly": true },
+          { "id": "streak", "title": { "en": "Streak", "fr": "Victoires ou défaites d’affilée" }, "displayOnly": true },
           { "id": "record", "title": { "en": "Wins and losses", "fr": "Victoires et défaites" }, "displayOnly": true },
           { "id": "winRate", "title": { "en": "Win rate", "fr": "Taux de victoire" }, "displayOnly": true },
           { "id": "goals", "title": { "en": "Goals", "fr": "Buts" }, "displayOnly": true },
