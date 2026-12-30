@@ -75,8 +75,9 @@
   }
 
   const answer = (name: string, yes: boolean) =>
-    attempt(async ({ match }) => {
-      await history.replays("answer", { key: match.key, name, yes });
+    attempt(async () => {
+      // The replay may have waited for this answer to become a match of its own.
+      await history.call("settleDoubt", { match: match.id, name, yes });
       looks++;
     });
   const open = (name: string, evenPlaying: boolean) =>

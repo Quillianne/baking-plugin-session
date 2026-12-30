@@ -13,6 +13,7 @@
   );
   const notes = $derived([
     ...(match.pc === null ? [] : [match.pc]),
+    ...(match.replay === null ? [] : [t("fromReplay")]),
     ...(match.team === null ? [t("watched")] : []),
     ...(match.overtime ? [t("overtime")] : []),
     ...(match.ending === "finished" ? [] : [t(match.ending)]),

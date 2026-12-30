@@ -39,6 +39,12 @@
   const teamOf = (players: MatchPlayer[], team: number) =>
     players.filter((player) => player.team === team).sort((a, b) => b.score - a.score);
 
+  /** The game names them in its language, which a replay does not do. */
+  function nameOf({ stat, label, count }: MatchPlayer["actions"][number]): string {
+    const name = match?.replay != null && stat === "EpicSave" ? t("epicSave") : label;
+    return count > 1 ? `${name} ×${count}` : name;
+  }
+
   async function change(action: Promise<null>) {
     try {
       await action;
@@ -74,8 +80,10 @@
         {day(match.startedAt)}, {time(match.startedAt)} · {clock(match.seconds)}
         {#if match.overtime}· {t("overtime")}{/if}
         {#if match.ending !== "finished"}· {t(match.ending)}{/if}
+        {#if match.replay !== null}· {t("fromReplay")}{/if}
         {#if match.team !== null && !match.counted}· {t("notCounted")}{/if}
       </p>
+      {#if !match.complete}<p class="soft">{t("incomplete")}</p>{/if}
     </header>
 
     <ReplayCard {history} {match} />
@@ -105,11 +113,11 @@
                   </div>
                   {#if player.actions.length > 0}
                     <small class="soft">
-                      {player.actions.map(({ label, count }) => (count > 1 ? `${label} ×${count}` : label)).join(", ")}
+                      {player.actions.map(nameOf).join(", ")}
                     </small>
                   {/if}
                 </td>
-                {#each columns as column (column)}<td>{player[column]}</td>{/each}
+                {#each columns as column (column)}<td>{column === "demos" && !match.complete ? "–" : player[column]}</td>{/each}
               </tr>
             {/each}
           </tbody>
@@ -123,11 +131,11 @@
       <ol>
         {#each match.goals as goal, index (index)}
           <li>
-            <span class="soft at">{clock(goal.clock, goal.overtime)}</span>
+            <span class="soft at">{match.complete ? clock(goal.clock, goal.overtime) : "–"}</span>
             <span class="dot {goal.team === 0 ? 'blue' : 'orange'}" title={t(goal.team === 0 ? "blue" : "orange")}></span>
             <span><b>{goal.scorer ?? t("unknownScorer")}</b></span>
             {#if goal.assister}<span class="soft">{t("assistBy", { name: goal.assister })}</span>{/if}
-            <span class="soft speed">{speed(goal.speed)}</span>
+            <span class="soft speed">{goal.speed > 0 ? speed(goal.speed) : "–"}</span>
           </li>
         {:else}
           <li class="soft">{t("noGoal")}</li>
