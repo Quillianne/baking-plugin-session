@@ -1,6 +1,6 @@
 {
   "name": "baking.session",
-  "version": "1.1",
+  "version": "1.3",
   "description": "The matches played, and their statistics.",
   "data": {
     "current": {
@@ -155,6 +155,10 @@
         "countOffline": { "description": "Count matches that are not online.", "type": "boolean" }
       }
     },
+    "keys": {
+      "description": "How the keys of this plugin look on a Stream Deck, by name. The contract `baking.stream-deck` explains it.",
+      "type": "object"
+    },
     "pcs": {
       "description": "This PC, then those that it follows, with what to do with their matches.",
       "type": "array",
@@ -172,6 +176,16 @@
     }
   },
   "functions": {
+    "pressKey": {
+      "description": "What the Stream Deck plugin calls when one of these keys is pressed.",
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key"],
+        "properties": { "key": { "type": "string" } }
+      },
+      "output": { "type": "null" }
+    },
     "numbers": {
       "description": "Totals over the matches that count.",
       "scene": true,
@@ -488,6 +502,54 @@
                 "mine": { "type": "boolean" }
               }
             }
+          }
+        }
+      }
+    },
+    "forReplays": {
+      "description": "What the contract `baking.replays` needs to find the replay of a match with `find`, or to `show` it from what was seen. Null when there is no such match.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "integer" } }
+      },
+      "output": {
+        "type": ["object", "null"],
+        "required": ["source", "match", "analysis"],
+        "properties": {
+          "source": { "description": "The PC whose game showed the match, where its replay would be.", "type": "string" },
+          "match": {
+            "type": "object",
+            "required": ["key", "guid", "startedAt", "endedAt", "score", "finished", "players"],
+            "properties": {
+              "key": { "type": "string" },
+              "guid": { "description": "Given by the game to online matches.", "type": ["string", "null"] },
+              "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+              "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+              "score": {
+                "type": "object",
+                "required": ["blue", "orange"],
+                "properties": { "blue": { "type": "integer" }, "orange": { "type": "integer" } }
+              },
+              "finished": { "type": "boolean" },
+              "players": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "name", "team"],
+                  "properties": {
+                    "id": { "type": ["string", "null"] },
+                    "name": { "type": "string" },
+                    "team": { "type": ["integer", "null"] }
+                  }
+                }
+              }
+            }
+          },
+          "analysis": {
+            "description": "Null for a match that the Replays plugin did not see.",
+            "type": ["object", "null"]
           }
         }
       }

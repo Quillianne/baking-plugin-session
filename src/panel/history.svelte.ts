@@ -1,7 +1,8 @@
 import type { Baking } from "@bakingcore/sdk";
 import { untrack } from "svelte";
 import type { Current, Functions, Pc, Settings } from "../../contract/index.d.ts";
-import { SESSION } from "../shared/contract.ts";
+import { REPLAYS, SESSION } from "../shared/contract.ts";
+import type { Replays } from "./replays.ts";
 
 /** What the process of the plugin knows. */
 export class History {
@@ -22,6 +23,11 @@ export class History {
 
   call<N extends keyof Functions>(name: N, input: Functions[N][0]): Promise<Functions[N][1]> {
     return this.#baking.call(`${SESSION}/${name}`, input);
+  }
+
+  /** Of the Replays plugin. */
+  replays<N extends keyof Replays>(name: N, input: Replays[N][0]): Promise<Replays[N][1]> {
+    return this.#baking.call(`${REPLAYS}/${name}`, input);
   }
 }
 

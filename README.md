@@ -9,12 +9,17 @@ your matches on your PC and shows your statistics.
   begins after a long pause, or when you ask.
 - **History**: every match, with its players and its goals. A wrong result can be
   corrected.
+- **Replays**: with the Replays plugin, which it needs, each match finds its replay by
+  itself once you save it in the game. One button opens it in the game, another shows its
+  analysis. Without a replay, the analysis shows what was seen during the match.
 - **Statistics**: by period, mode and arena.
 - **Players**: those you met, with your results with them and against them.
 - **Several PCs**: each PC that BakingCore follows has its own settings, to record
   its matches or not, and to say whether you play on it.
 - **Overlays**: two elements for the Overlay Editor plugin, the numbers of the
   session and the last results.
+- **Stream Deck**: with the Stream Deck plugin, keys that show the streak and the
+  numbers of the session, and one that begins a new session.
 
 Nothing leaves your PC. The history is in `history.sqlite`, in the folder that
 BakingCore gives to the plugin.
@@ -57,6 +62,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | Data | |
 | --- | --- |
 | `current` | The session: numbers, streak and last matches |
+| `keys` | How the keys of a Stream Deck look |
 | `revision` | Changes with the history, to know when to ask again |
 | `settings` | What the user chose |
 | `pcs` | The PCs that BakingCore follows, and what to do with their matches |
@@ -65,10 +71,12 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | --- | --- |
 | `numbers` | Totals, over all matches or some of them. Scenes can call it |
 | `matches`, `match` | The history, and everything about one match |
+| `forReplays` | What the Replays plugin needs to find the replay of a match |
 | `sessions` | Past sessions |
 | `groups` | Totals by playlist, arena, team size or day |
 | `players`, `player` | The players met |
 | `startSession` | Begins a new session, from a Stream Deck for example |
+| `pressKey` | What the Stream Deck plugin calls |
 | `setResult`, `deleteMatch`, `configure` | Corrections and settings |
 | `configurePc` | Records the matches of a PC or not, and says who plays there |
 | `accounts`, `removeAccount` | The accounts of the user |
@@ -81,8 +89,10 @@ not needed.
 ```sh
 npm ci
 npm run build
-baking dev . --speed 10
+baking dev . ../baking-plugin-replays --speed 10
 ```
+
+This runs it with the Replays plugin, built in the folder beside.
 
 To see the elements, add the folder of the Overlay Editor plugin to the last
 command.

@@ -192,6 +192,38 @@ export interface Group {
   numbers: Numbers;
 }
 
+/** Published as `keys`, by name: how a key looks on a Stream Deck. */
+export interface KeyLook {
+  title: string | { en: string; fr: string };
+  subtitle?: string | { en: string; fr: string };
+  /** Such as `#1873ff`. */
+  color?: string;
+}
+
+/** What the Replays plugin saw of a match: its contract describes the rest. */
+export interface Analysis {
+  touches: [x: number, y: number, team: number | null][];
+  [name: string]: unknown;
+}
+
+/** What the functions of `baking.replays@1` take. */
+export interface ForReplays {
+  /** The PC whose game showed the match, where its replay would be. */
+  source: string;
+  /** For `find`. */
+  match: {
+    key: string;
+    guid: string | null;
+    startedAt: number;
+    endedAt: number;
+    score: { blue: number; orange: number };
+    finished: boolean;
+    players: { id: string | null; name: string; team: number | null }[];
+  };
+  /** For `show`, when there is no replay. Null for a match that was not seen. */
+  analysis: Analysis | null;
+}
+
 /** What each function of `baking.session@1` receives and gives. */
 export interface Functions {
   numbers: [Filter | null, { numbers: Numbers; streak: Streak | null }];
@@ -200,6 +232,7 @@ export interface Functions {
     { matches: MatchSummary[]; more: boolean },
   ];
   match: [{ id: number }, Match | null];
+  forReplays: [{ id: number }, ForReplays | null];
   sessions: [{ limit?: number; before?: number } | null, { sessions: Session[]; more: boolean }];
   groups: [{ by: GroupBy; filter?: Filter }, Group[]];
   players: [
@@ -208,6 +241,7 @@ export interface Functions {
   ];
   player: [{ id: string }, Met | null];
   startSession: [null, null];
+  pressKey: [{ key: string }, null];
   setResult: [{ id: number; result: Result | null }, null];
   deleteMatch: [{ id: number }, null];
   configure: [Partial<Settings>, null];

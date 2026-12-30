@@ -13,6 +13,8 @@ export interface App {
   /** Address of the panel. */
   panel: string;
   call<N extends keyof Functions>(name: N, input: Functions[N][0]): Promise<Functions[N][1]>;
+  /** What the stand-in for the Replays plugin was asked last. */
+  asked(): { name: string; input: Record<string, unknown> } | undefined;
   /** Waits until this many matches are over. */
   matches(count: number): Promise<Functions["matches"][1]["matches"]>;
 }
@@ -30,9 +32,10 @@ export const test = base.extend<{ scenario: string | object; app: App }>({
       match = file;
     }
     const plugin = fileURLToPath(new URL("../..", import.meta.url));
+    const replays = fileURLToPath(new URL("../replays", import.meta.url));
     const child = spawn(
       process.env.BAKING ?? "baking",
-      ["dev", "--port", "0", "--speed", "30", "--scenario", match as string, plugin],
+      ["dev", "--port", "0", "--speed", "30", "--scenario", match as string, plugin, replays],
       { env: { ...process.env, HOME: home, USERPROFILE: home } },
     );
     let output = "";
@@ -55,9 +58,12 @@ export const test = base.extend<{ scenario: string | object; app: App }>({
       const token = new URLSearchParams(hash.slice(1)).get("token") ?? "";
       const baking = await Baking.open(`ws://${host}/api`, token);
       const call: App["call"] = (name, input) => baking.call(`baking.session@1/${name}`, input);
+      let asked: ReturnType<App["asked"]>;
+      baking.watch<NonNullable<typeof asked>>("baking.replays@1/asked", (next) => (asked = next));
       await use({
         panel,
         call,
+        asked: () => asked,
         async matches(count) {
           await expect
             .poll(async () => (await call("matches", null)).matches.length, { timeout: 30_000 })

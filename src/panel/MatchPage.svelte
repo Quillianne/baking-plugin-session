@@ -7,6 +7,7 @@
   import { Asked, type History } from "./history.svelte.ts";
   import { say, t } from "./language.ts";
   import Problem from "./Problem.svelte";
+  import ReplayCard from "./ReplayCard.svelte";
 
   interface Props {
     history: History;
@@ -76,6 +77,8 @@
         {#if match.team !== null && !match.counted}· {t("notCounted")}{/if}
       </p>
     </header>
+
+    <ReplayCard {history} {match} />
 
     <section class="card">
       <table>

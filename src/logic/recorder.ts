@@ -43,15 +43,22 @@ export class Recorder {
   readonly #store: Store;
   readonly #changed: () => void;
   readonly #source: string;
+  readonly #ended: (id: number, key: string) => void;
   #live: Live | undefined;
   /** The match that was just left, or removed by the user. */
   #closed: string | undefined;
 
-  /** `changed` runs each time the history has something new to show. */
-  constructor(store: Store, changed: () => void, source = LOCAL) {
+  /** `changed` runs each time the history has something new to show, `ended` once a match is over. */
+  constructor(
+    store: Store,
+    changed: () => void,
+    source = LOCAL,
+    ended: (id: number, key: string) => void = () => {},
+  ) {
     this.#store = store;
     this.#changed = changed;
     this.#source = source;
+    this.#ended = ended;
   }
 
   onState({ match }: GameState, now: number): void {
@@ -345,7 +352,10 @@ export class Recorder {
     live.id = this.#store.save(match, live.id);
     live.savedAt = now;
     live.dirty = false;
-    if (match.done) this.#changed();
+    if (match.done) {
+      this.#ended(live.id, match.key);
+      this.#changed();
+    }
   }
 
   /**

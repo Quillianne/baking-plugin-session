@@ -63,5 +63,5 @@ test("keeps a place for the next matches", async () => {
 });
 
 test("the manifest names each element", () => {
-  expect(manifest.extends.map(({ entry }) => entry.module)).toEqual(["elements/numbers.js", "elements/results.js"]);
+  expect(manifest.extends.flatMap(({ entry }) => entry.module ?? [])).toEqual(["elements/numbers.js", "elements/results.js"]);
 });

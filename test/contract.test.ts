@@ -2,6 +2,7 @@ import { Ajv } from "ajv";
 import { expect, test } from "vitest";
 import contract from "../contract/session.json" with { type: "json" };
 import type { Functions } from "../contract/index.d.ts";
+import { keyLooks } from "../src/logic/keys.ts";
 import { Game } from "./game.ts";
 
 const ajv = new Ajv({ strict: false });
@@ -23,6 +24,7 @@ test("everything that is shared follows the contract", () => {
 
   const { store } = game;
   expectValid(contract.data.current, store.current(game.now));
+  expectValid(contract.data.keys, keyLooks(store.current(game.now)));
   expectValid(contract.data.settings, store.settings);
   expectValid(output("numbers"), store.numbers({}));
   expectValid(output("matches"), store.matches({}, 10));
@@ -31,6 +33,11 @@ test("everything that is shared follows the contract", () => {
   expectValid(output("player"), store.player("Steam|500|0"));
   expectValid(output("player"), store.player("nobody"));
   expectValid(output("match"), store.match(99));
+  const [last] = store.matches({}, 1).matches;
+  const analysis = { touches: [[0.5, 0.5, 0] as [number, number, number]] };
+  if (last) store.keepAnalysis(last.id, analysis);
+  for (const { id } of store.matches({}, 10).matches) expectValid(output("forReplays"), store.forReplays(id));
+  expectValid(output("forReplays"), store.forReplays(99));
   expectValid(output("accounts"), store.accounts());
   expectValid(contract.data.pcs, [store.pc("local"), store.pc("pc-1")]);
   for (const { id } of store.matches({}, 10).matches) expectValid(output("match"), store.match(id));
