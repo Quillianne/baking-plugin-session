@@ -14,7 +14,7 @@ const PLAYLISTS: Record<number, Text> = {
   10: t("Ranked 1v1", "Classé 1c1"),
   11: t("Ranked 2v2", "Classé 2c2"),
   13: t("Ranked 3v3", "Classé 3c3"),
-  22: t("Tournament", "Tournoi"),
+  22: t("Custom tournament", "Tournoi personnalisé"),
   27: t("Ranked Hoops", "Panier classé"),
   28: t("Ranked Rumble", "Rumble classé"),
   29: t("Ranked Dropshot", "Dropshot classé"),

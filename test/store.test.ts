@@ -42,6 +42,40 @@ describe("sessions", () => {
   });
 });
 
+describe("the modes of a session", () => {
+  test("have their own numbers, streak and last matches", () => {
+    const { store, now } = new Game()
+      .full("A", 0).full("B", 1, { playlist: 2 }).full("C", 0).full("D", 0, { playlist: 2 });
+    const current = store.current(now + HOUR);
+    expect(current).toMatchObject({ numbers: { wins: 3, losses: 1 }, streak: { result: "win", count: 2 }, playlist: 2 });
+    expect(current.playlists).toMatchObject([
+      { playlist: 2, numbers: { wins: 1, losses: 1 }, streak: { result: "win", count: 1 }, recent: { length: 2 } },
+      { playlist: 11, numbers: { wins: 2, losses: 0 }, streak: { result: "win", count: 2 }, recent: { length: 2 } },
+    ]);
+  });
+
+  test("the one being played is known from the kickoff, and stays after the match", () => {
+    const game = new Game();
+    const playlist = () => game.store.current(game.now).playlist;
+    expect(playlist()).toBeNull();
+    game.full("A", 0).open("B", { playlist: 10 }).kickOff();
+    expect(playlist()).toBe(10);
+    expect(game.store.current(game.now).playlists.map(({ playlist }) => playlist)).toEqual([11]);
+    game.play(5).leave();
+    game.store.startSession(game.now);
+    expect(game.store.current(game.now)).toMatchObject({ session: null, playlist: 10, playlists: [] });
+  });
+
+  test("a match that does not count is not the one being played", () => {
+    const game = new Game();
+    game.full("A", 0).full("B", 0, { guid: null, playlist: 0 });
+    game.full("C", 0, { playlist: 13, perspective: "spectator", localPlayer: null });
+    expect(game.store.current(game.now).playlist).toBe(11);
+    game.store.configure({ countOffline: true });
+    expect(game.store.current(game.now).playlist).toBe(0);
+  });
+});
+
 test("counts streaks over the matches that have a result", () => {
   const game = new Game();
   game.full("A", 1).full("B", 0);

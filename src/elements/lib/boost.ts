@@ -12,6 +12,7 @@ import { boostThemes, VIEW, type BoostThemeName, type Line, type Shown } from ".
 import { example } from "./example.ts";
 import { guide } from "./gauge.ts";
 import { applyLook, createRoot, look, resultColors, say, t } from "./look.ts";
+import { mode, tallyOf } from "./mode.ts";
 import { createCounts, othersOf } from "./met.ts";
 import { s, shorten } from "./svg.ts";
 
@@ -55,6 +56,7 @@ const { radius: _, ...shared } = look;
 
 const common = {
   theme: choice("dial", names, { label: t("Theme", "Thème") }),
+  mode,
   streak: toggle(true, { label: t("Show the streak", "Afficher la série") }),
   guide: toggle(true, {
     label: t("Show the gauge in the editor", "Montrer la jauge dans l’éditeur"),
@@ -135,7 +137,7 @@ export const boostElement = (players: boolean) =>
           box.replaceChildren();
           return;
         }
-        const { numbers, streak, recent } = current;
+        const { numbers, streak, recent } = tallyOf(props.mode, current);
         const shown: Omit<Shown, "say"> = {
           wins: numbers.wins,
           losses: numbers.losses,

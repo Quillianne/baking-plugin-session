@@ -62,9 +62,49 @@ test("shows the last results, the most recent at the end", async () => {
 });
 
 test("keeps a place for the next matches", async () => {
-  const current = { ...example, recent: example.recent.slice(0, 1) };
+  const recent = example.recent.slice(0, 1);
+  const current = { ...example, playlists: example.playlists.map((one) => ({ ...one, recent })) };
   expect((await show(results, { count: 3 }, current)).texts(".result")).toEqual(["", "", "V"]);
   expect((await show(results, { count: 3, empty: false }, current)).texts(".result")).toEqual(["V"]);
+});
+
+/** Three modes, where the one being played is casual 2v2. */
+const several: Current = {
+  ...example,
+  playlist: 2,
+  playlists: [
+    { ...example, playlist: 11, numbers: { ...example.numbers, wins: 5, losses: 1 } },
+    { playlist: 2, numbers: { ...example.numbers, wins: 1, losses: 2 }, streak: { result: "loss", count: 2 }, recent: example.recent.slice(3, 4) },
+  ],
+};
+
+test("counts the mode being played, all of them or a given one", async () => {
+  const count = async (mode?: string) =>
+    (await show(numbers, { cells: ["record", "streak"], ...(mode && { mode }) }, several)).texts(".value");
+  expect(await count()).toEqual(["1 – 2", "2 D"]);
+  expect(await count("all")).toEqual(["6 – 3", "3 V"]);
+  expect(await count("playlist-11")).toEqual(["5 – 1", "3 V"]);
+  // Not played in this session.
+  expect(await count("playlist-13")).toEqual(["0 – 0", "–"]);
+
+  expect((await show(results, { empty: false }, several)).texts(".result")).toEqual(["D"]);
+  expect((await show(results, { empty: false, mode: "all" }, several)).texts(".result")).toHaveLength(8);
+
+  const { context } = inMatch();
+  expect((await show(boost, {}, several, context)).texts(".record")).toEqual(["1V2D−2"]);
+  expect((await show(boost, { mode: "all" }, several, context)).texts(".record")).toEqual(["6V3D+3"]);
+});
+
+test("asks for the whole history of the mode that counts", async () => {
+  const asked: unknown[] = [];
+  const call = async (_: string, filter: unknown) => {
+    asked.push(filter);
+    return { numbers: example.numbers, streak: null };
+  };
+  const { handle, props } = await show(numbers, { over: "always" }, several, { call });
+  handle?.update?.({ ...props, mode: "all" } as never);
+  handle?.update?.({ ...props, mode: "playlist-11" } as never);
+  expect(asked).toEqual([{ playlist: 2 }, null, { playlist: 11 }]);
 });
 
 /** A match of two against two, where the user is the second of the orange team. */

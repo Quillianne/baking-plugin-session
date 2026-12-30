@@ -3,6 +3,7 @@ import type { Current, Functions, Numbers, Streak } from "../../contract/index.d
 import { SESSION } from "../shared/contract.ts";
 import { example } from "./lib/example.ts";
 import { applyLook, createRoot, h, letters, look, resultColors, say, t } from "./lib/look.ts";
+import { mode, playlistOf, tallyOf } from "./lib/mode.ts";
 
 const CSS = `
   .root { display: flex; gap: min(2cqw, 2cqh, 8px); }
@@ -52,9 +53,10 @@ export default defineElement({
     cells: choices(["record", "winRate", "streak"], names, { label: t("Numbers", "Chiffres") }),
     over: choice(
       "session",
-      { session: t("This session", "Cette session"), always: t("All matches", "Tous les matchs") },
+      { session: t("This session", "Cette session"), always: t("The whole history", "Tout l’historique") },
       { label: t("Over", "Sur") },
     ),
+    mode,
     direction: choice(
       "row",
       { row: t("Side by side", "Côte à côte"), column: t("One above the other", "L’un sous l’autre") },
@@ -69,11 +71,12 @@ export default defineElement({
   mount(root, ctx) {
     const box = createRoot(root, CSS);
     let { props } = ctx;
-    let session: Shown | undefined;
+    let session: Current | undefined;
     let always: Shown | undefined;
+    let asked = 0;
 
     const paint = () => {
-      const shown = props.over === "always" ? always : session;
+      const shown = props.over === "always" ? always : session && tallyOf(props.mode, session);
       applyLook(box, props);
       box.style.setProperty("--count", String(Math.max(props.cells.length, 1)));
       box.className = `root ${props.direction}${props.titles ? "" : " untitled"}`;
@@ -88,9 +91,17 @@ export default defineElement({
 
     /** Not needed for the session, whose numbers are published. */
     const ask = async () => {
-      if (props.over !== "always") return;
+      if (props.over !== "always" || !session) return;
+      const turn = ++asked;
+      const playlist = playlistOf(props.mode, session);
       try {
-        always = await ctx.call<Functions["numbers"][1]>(`${SESSION}/numbers`, null);
+        const answer = await ctx.call<Functions["numbers"][1]>(
+          `${SESSION}/numbers`,
+          playlist === undefined ? null : { playlist },
+        );
+        // The mode changed in the meantime.
+        if (turn !== asked) return;
+        always = answer;
       } catch {
         // The plugin is starting: its next message asks again.
         if (ctx.preview) always ??= example;
@@ -100,11 +111,12 @@ export default defineElement({
 
     paint();
     ctx.watch<Current>(`${SESSION}/current`, (current) => {
+      const before = session;
       session = current;
       paint();
+      if (before?.playlist !== current.playlist) void ask();
     });
     ctx.watch(`${SESSION}/revision`, () => void ask());
-    void ask();
 
     return {
       update(next) {

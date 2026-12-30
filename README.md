@@ -6,7 +6,8 @@ your matches on your PC and shows your statistics.
 ![Statistics of an invented history](docs/statistics.png)
 
 - **Session**: wins, losses and averages since you began to play. A new one
-  begins after a long pause, or when you ask.
+  begins after a long pause, or when you ask. Once you play several modes, it also
+  shows the numbers of each.
 - **History**: every match, with its players and its goals. A wrong result can be
   corrected.
 - **Replays**: with the Replays plugin, which it needs, each match finds its replay by
@@ -49,6 +50,19 @@ goals are missing from the list, but the score is right.
 
 The game does not give the rank or the MMR, so neither is here.
 
+## By mode
+
+Ranked 2v2 and casual 2v2 are two modes, in the same session: going from one to the other
+starts nothing again. **Count**, in the settings of each element for overlays, says which
+matches it shows:
+
+- **The mode I am playing**, unless you choose otherwise. It changes when a match begins and
+  stays until the next one, in the menus and in freeplay too.
+- **All modes**.
+- One mode, always the same.
+
+The keys of the Stream Deck count all modes.
+
 ## Around the boost
 
 ![The three themes, with and without the players](docs/boost.png)
@@ -83,7 +97,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 
 | Data | |
 | --- | --- |
-| `current` | The session: numbers, streak and last matches |
+| `current` | The session: numbers, streak and last matches, in all and by playlist |
 | `keys` | How the keys of a Stream Deck look |
 | `revision` | Changes with the history, to know when to ask again |
 | `settings` | What the user chose |

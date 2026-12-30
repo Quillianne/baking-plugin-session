@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { playlistName } from "../shared/names.ts";
+  import Breakdown from "./Breakdown.svelte";
   import Dialog from "./Dialog.svelte";
   import Empty from "./Empty.svelte";
   import { countMatches, day, time, winRate } from "./format.ts";
   import { Asked, type History } from "./history.svelte.ts";
-  import { t } from "./language.ts";
+  import { say, t } from "./language.ts";
   import MatchRow from "./MatchRow.svelte";
   import MissingReplays from "./MissingReplays.svelte";
   import Problem from "./Problem.svelte";
@@ -28,7 +30,7 @@
 {#if current && !current.session}
   <Empty title={t("noSession")} help={t("noSessionHelp")} />
 {:else if current?.session}
-  {const { numbers, streak } = $derived(current)}
+  {const { numbers, streak, playlists } = $derived(current)}
   {const session = $derived(current.session)}
   <div class="stack">
     <section class="card">
@@ -52,6 +54,14 @@
       </div>
     </section>
     <Tiles {numbers} />
+    {#if playlists.length > 1}
+      <Breakdown
+        title={t("byMode")}
+        first={t("mode")}
+        groups={playlists.map(({ playlist, numbers }) => ({ key: playlist, numbers }))}
+        name={(key) => say(playlistName(key as number | null))}
+      />
+    {/if}
     <MissingReplays {history} {open} />
     <Problem message={matches.error} />
     {#if matches.value?.length}

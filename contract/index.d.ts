@@ -110,14 +110,25 @@ export interface MatchGoal {
   mine: boolean;
 }
 
-/** Published as `current`. */
-export interface Current {
-  /** `null` until the first match of a new session. */
-  session: { id: number; startedAt: number } | null;
+/** Some matches of a session. */
+export interface Tally {
   numbers: Numbers;
   streak: Streak | null;
   /** The last matches that count, up to 20, the most recent first. */
   recent: MatchSummary[];
+}
+
+/** Published as `current`. The totals are over all the playlists. */
+export interface Current extends Tally {
+  /** `null` until the first match of a new session. */
+  session: { id: number; startedAt: number } | null;
+  /**
+   * The playlist of the match under way, or else of the last one, even before this
+   * session. Only matches that count. `null` without one, or if the game did not tell.
+   */
+  playlist: number | null;
+  /** The same session, playlist by playlist, the most played first. */
+  playlists: (Tally & { playlist: number | null })[];
 }
 
 export interface Session {

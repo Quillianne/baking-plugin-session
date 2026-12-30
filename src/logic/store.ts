@@ -22,6 +22,7 @@ import type {
   Session,
   Settings,
   Streak,
+  Tally,
 } from "../../contract/index.d.ts";
 import type { KeptAccounts } from "../shared/contract.ts";
 
@@ -526,11 +527,31 @@ export class Store {
 
   current(now: number): Current {
     const session = this.#currentSession(now);
-    if (!session) return { session, numbers: NOTHING, streak: null, recent: [] };
-    const { numbers, streak } = this.numbers({ session: session.id });
-    const { where, params } = this.#where({ session: session.id }, true);
+    const playlist = this.#lastPlaylist();
+    if (!session) return { session, numbers: NOTHING, streak: null, recent: [], playlist, playlists: [] };
+    const filter = { session: session.id };
+    const playlists = this.groups("playlist", filter).map(({ key }) => {
+      const playlist = key as number | null;
+      return { playlist, ...this.#tally({ ...filter, playlist }) };
+    });
+    return { session, ...this.#tally(filter), playlist, playlists };
+  }
+
+  #tally(filter: Filter): Tally {
+    const { where, params } = this.#where(filter, true);
     const rows = this.#all(`SELECT m.* FROM matches m WHERE ${where} ORDER BY m.id DESC LIMIT ${RECENT}`, params);
-    return { session, numbers, streak, recent: this.#summaries(rows) };
+    return { ...this.numbers(filter), recent: this.#summaries(rows) };
+  }
+
+  /** Unlike the numbers, it takes the match under way. */
+  #lastPlaylist(): number | null {
+    const row = this.#one(`SELECT m.playlist FROM matches m WHERE ${this.#counted()} ORDER BY m.id DESC LIMIT 1`);
+    return (row?.playlist ?? null) as number | null;
+  }
+
+  /** The matches that are part of the numbers. */
+  #counted(): string {
+    return this.#settings.countOffline ? "m.team IS NOT NULL" : "m.team IS NOT NULL AND m.online = 1";
   }
 
   numbers(filter: Filter): { numbers: Numbers; streak: Streak | null } {
@@ -642,7 +663,7 @@ export class Store {
       conditions.push(condition);
       params[name] = value;
     };
-    if (counting) conditions.push(this.#settings.countOffline ? "m.team IS NOT NULL" : "m.team IS NOT NULL AND m.online = 1");
+    if (counting) conditions.push(this.#counted());
     add("from", "m.started_at >= :from", filter.from);
     add("to", "m.started_at < :to", filter.to);
     add("session", "m.session = :session", filter.session);

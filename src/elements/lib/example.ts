@@ -1,6 +1,6 @@
 /** What the editor shows until there is a real session. */
 
-import type { Current, MatchSummary, Numbers, Result } from "../../../contract/index.d.ts";
+import type { Current, MatchSummary, Numbers, Result, Tally } from "../../../contract/index.d.ts";
 
 const numbers: Numbers = {
   matches: 9, wins: 6, losses: 3, score: 3870, goals: 11, assists: 7, saves: 16, shots: 27, demos: 8,
@@ -17,9 +17,11 @@ const recent = results.map(
   }),
 );
 
+const tally: Tally = { numbers, streak: { result: "win", count: 3 }, recent };
+
 export const example: Current = {
   session: { id: 1, startedAt: 0 },
-  numbers,
-  streak: { result: "win", count: 3 },
-  recent,
+  ...tally,
+  playlist: 11,
+  playlists: [{ playlist: 11, ...tally }],
 };
