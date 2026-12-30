@@ -3,6 +3,7 @@ import type { Current } from "../../contract/index.d.ts";
 import { SESSION } from "../shared/contract.ts";
 import { example } from "./lib/example.ts";
 import { applyLook, createRoot, h, letters, look, resultColors, t } from "./lib/look.ts";
+import { mode, playlistOf, tallyOf } from "./lib/mode.ts";
 
 const CSS = `
   .root {
@@ -26,6 +27,7 @@ const CSS = `
 export default defineElement({
   props: {
     count: number(8, { label: t("Matches", "Matchs"), min: 1, max: 20 }),
+    mode,
     newest: choice(
       "right",
       { right: t("On the right", "À droite"), left: t("On the left", "À gauche") },
@@ -47,13 +49,15 @@ export default defineElement({
     let { props } = ctx;
     let current: Current | undefined;
     let last: number | undefined;
+    let counted: number | null | undefined;
 
     const paint = () => {
       applyLook(box, props);
       box.style.setProperty("--count", String(props.count));
       box.className = `root ${props.newest}`;
       if (!current) return;
-      const matches = current.recent.filter(({ result }) => result !== null).slice(0, props.count);
+      const { recent } = tallyOf(props.mode, current);
+      const matches = recent.filter(({ result }) => result !== null).slice(0, props.count);
       const boxes = matches.map(({ result }) =>
         h(`result ${result}`, props.letters && result ? letter[result] : ""),
       );
@@ -64,6 +68,10 @@ export default defineElement({
       box.replaceChildren(...boxes);
 
       const id = matches[0]?.id;
+      const playlist = playlistOf(props.mode, current);
+      // The last match of another mode is not a new one.
+      if (playlist !== counted) last = undefined;
+      counted = playlist;
       if (last !== undefined && id !== undefined && id > last) {
         newest?.animate([{ transform: "scale(0)" }, { transform: "scale(1)" }], {
           duration: 450,
