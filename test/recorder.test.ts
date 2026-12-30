@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Match } from "@bakingcore/sdk";
-import { accountOf } from "../src/logic/recorder.ts";
+import { accountOf } from "../src/shared/account.ts";
 import { Game, MINUTE, player } from "./game.ts";
 
 describe("a match", () => {

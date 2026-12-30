@@ -2,6 +2,7 @@
 
 import type { Clock, GameEvent, GameState, Match, PlayerRef } from "@bakingcore/sdk";
 import type { Ending, MatchPlayer } from "../../contract/index.d.ts";
+import { accountOf } from "../shared/account.ts";
 import { LOCAL, type Recorded, type Store } from "./store.ts";
 
 /** States and events come separately, so one can be a little late. */
@@ -388,10 +389,4 @@ export class Recorder {
 /** Free play and training have no opponents, and are not matches. */
 function worthKeeping({ played, players }: Live): boolean {
   return played && [0, 1].every((side) => players.some(({ team }) => team === side));
-}
-
-/** Bots all have the same identifier, with no number. */
-export function accountOf(id: string): string | null {
-  const [platform, uid] = id.split("|");
-  return platform && uid && !/^0*$/.test(uid) ? id : null;
 }
