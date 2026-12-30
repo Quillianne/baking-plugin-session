@@ -1,13 +1,13 @@
 {
   "id": "baking.session",
   "name": "Session",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "api": 1,
   "description": "Keeps your matches on this PC and shows your statistics.",
   "author": "Quillianne",
   "license": "GPL-3.0-or-later",
   "access": {
-    "files": "Keeps the history of your matches, with the names of the players, in its own folder. Nothing leaves this PC."
+    "files": "Keeps the history of your matches, with the names of the players and where the ball was touched, in its own folder. Nothing leaves this PC."
   },
   "logic": { "node": "dist/main.js" },
   "web": "dist/web",
@@ -15,6 +15,7 @@
     "history": { "kind": "panel", "title": "Session", "file": "panel.html" }
   },
   "provides": ["contract/session.json"],
+  "uses": { "baking.replays": "1.0" },
   "extends": [
     {
       "point": "baking.overlay-editor@1/elements",

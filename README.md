@@ -9,6 +9,9 @@ your matches on your PC and shows your statistics.
   begins after a long pause, or when you ask.
 - **History**: every match, with its players and its goals. A wrong result can be
   corrected.
+- **Replays**: with the Replays plugin, which it needs, each match finds its replay by
+  itself once you save it in the game. One button opens it in the game, another shows its
+  analysis. Without a replay, the analysis shows what was seen during the match.
 - **Statistics**: by period, mode and arena.
 - **Players**: those you met, with your results with them and against them.
 - **Several PCs**: each PC that BakingCore follows has its own settings, to record
@@ -68,6 +71,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | --- | --- |
 | `numbers` | Totals, over all matches or some of them. Scenes can call it |
 | `matches`, `match` | The history, and everything about one match |
+| `forReplays` | What the Replays plugin needs to find the replay of a match |
 | `sessions` | Past sessions |
 | `groups` | Totals by playlist, arena, team size or day |
 | `players`, `player` | The players met |
@@ -85,8 +89,10 @@ not needed.
 ```sh
 npm ci
 npm run build
-baking dev . --speed 10
+baking dev . ../baking-plugin-replays --speed 10
 ```
+
+This runs it with the Replays plugin, built in the folder beside.
 
 To see the elements, add the folder of the Overlay Editor plugin to the last
 command.
