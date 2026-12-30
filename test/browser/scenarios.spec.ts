@@ -35,7 +35,8 @@ test.describe(() => {
 test.describe(() => {
   test.use({ scenario: "cancelled" });
   test("a cancelled match", async ({ app }) => {
-    const match = (await app.matches(1)).at(-1);
+    // Not the first: its player may leave while the plugin still starts.
+    const match = (await app.matches(2)).at(-2);
     expect(match).toMatchObject({ ending: "cancelled", result: null });
     const details = await app.call("match", { id: match?.id ?? 0 });
     expect(details?.players.filter(({ left }) => left)).toHaveLength(1);

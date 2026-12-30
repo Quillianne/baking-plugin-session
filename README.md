@@ -12,7 +12,7 @@ Its page is *My matches* in the menu of BakingCore.
   shows the numbers of each.
 - **History**: every match, with its players and its goals. A wrong result can be
   corrected.
-- **Replays**: with the Replays plugin, which it needs, each match finds its replay by
+- **Replays**: with the Replays plugin, if you have it, each match finds its replay by
   itself once you save it in the game. One button opens it in the game, another shows its
   analysis. Without a replay, the analysis shows what was seen during the match.
   The matches that miss theirs are listed while the game still has them.

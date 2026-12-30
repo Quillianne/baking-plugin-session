@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { connect } from "@bakingcore/sdk";
+import { BakingError, connect, ErrorCode } from "@bakingcore/sdk";
 import type { Analysis, Functions } from "../../contract/index.d.ts";
 import { ACCOUNTS, REPLAYS, SESSION, type KeptAccounts } from "../shared/contract.ts";
 import { Accounts } from "./accounts.ts";
@@ -61,6 +61,8 @@ function keepAnalysis(id: number, key: string, source: string): void {
       store.keepAnalysis(id, analysis);
       changed();
     } catch (error) {
+      // Without this plugin, there is nothing to keep.
+      if (error instanceof BakingError && error.code === ErrorCode.Unavailable) return;
       baking.log.warn(`the touches of this match are not kept: ${error instanceof Error ? error.message : error}`);
     }
   }, SETTLE);

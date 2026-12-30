@@ -107,3 +107,16 @@ test("reminds of the matches without a replay", async ({ app, page }) => {
   await reminder.getByRole("button", { name: /Ranked 2v2/ }).first().click();
   await expect(card).toContainText("No replay yet");
 });
+
+test.describe(() => {
+  test.use({ withReplays: false });
+  test("works without the Replays plugin", async ({ app, page }) => {
+    await app.matches(1);
+    await page.goto(app.panel);
+    await page.getByRole("button", { name: /Ranked 2v2/ }).first().click();
+    await expect(page.getByRole("cell", { name: "Croissant" })).toBeVisible();
+    const card = page.getByRole("region", { name: "Replay of this match" });
+    await expect(card).toContainText("With the Replays plugin");
+    await expect(card.getByRole("button")).toHaveCount(0);
+  });
+});
