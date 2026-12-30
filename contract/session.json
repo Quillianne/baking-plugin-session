@@ -1,6 +1,6 @@
 {
   "name": "baking.session",
-  "version": "1.2",
+  "version": "1.3",
   "description": "The matches played, and their statistics.",
   "data": {
     "current": {
@@ -502,6 +502,54 @@
                 "mine": { "type": "boolean" }
               }
             }
+          }
+        }
+      }
+    },
+    "forReplays": {
+      "description": "What the contract `baking.replays` needs to find the replay of a match with `find`, or to `show` it from what was seen. Null when there is no such match.",
+      "input": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "integer" } }
+      },
+      "output": {
+        "type": ["object", "null"],
+        "required": ["source", "match", "analysis"],
+        "properties": {
+          "source": { "description": "The PC whose game showed the match, where its replay would be.", "type": "string" },
+          "match": {
+            "type": "object",
+            "required": ["key", "guid", "startedAt", "endedAt", "score", "finished", "players"],
+            "properties": {
+              "key": { "type": "string" },
+              "guid": { "description": "Given by the game to online matches.", "type": ["string", "null"] },
+              "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+              "endedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+              "score": {
+                "type": "object",
+                "required": ["blue", "orange"],
+                "properties": { "blue": { "type": "integer" }, "orange": { "type": "integer" } }
+              },
+              "finished": { "type": "boolean" },
+              "players": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "name", "team"],
+                  "properties": {
+                    "id": { "type": ["string", "null"] },
+                    "name": { "type": "string" },
+                    "team": { "type": ["integer", "null"] }
+                  }
+                }
+              }
+            }
+          },
+          "analysis": {
+            "description": "Null for a match that the Replays plugin did not see.",
+            "type": ["object", "null"]
           }
         }
       }

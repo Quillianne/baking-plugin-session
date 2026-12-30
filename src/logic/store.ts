@@ -2,9 +2,11 @@
 
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import type {
+  Analysis,
   Current,
   Ending,
   Filter,
+  ForReplays,
   Group,
   GroupBy,
   Match,
@@ -98,6 +100,11 @@ const MIGRATIONS = [
      chosen INTEGER NOT NULL DEFAULT 0
    ) STRICT;
    INSERT INTO pcs VALUES ('local', '', 1, 1, 1);`,
+  // Apart from the matches, since it is long and seldom read.
+  `CREATE TABLE analyses (
+     match INTEGER PRIMARY KEY REFERENCES matches (id) ON DELETE CASCADE,
+     data TEXT NOT NULL
+   ) STRICT;`,
 ];
 
 /** A match as it is recorded. The store adds the rest. */
@@ -361,6 +368,45 @@ export class Store {
   keyOf(id: number): string | null {
     const row = this.#one("SELECT key FROM matches WHERE id = :id", { id });
     return row ? String(row.key) : null;
+  }
+
+  /** Keeps what the Replays plugin saw of a match, which it does not keep itself. */
+  keepAnalysis(id: number, analysis: Analysis): void {
+    const known = this.#analysis(id);
+    // After a new start, it only saw the end.
+    if (known && known.touches.length > analysis.touches.length) return;
+    // The match may have been removed in the meantime.
+    this.#run(
+      `INSERT OR REPLACE INTO analyses (match, data)
+       SELECT id, :data FROM matches WHERE id = :id`,
+      { id, data: JSON.stringify(analysis) },
+    );
+  }
+
+  #analysis(id: number): Analysis | null {
+    const row = this.#one("SELECT data FROM analyses WHERE match = :id", { id });
+    return row ? JSON.parse(String(row.data)) : null;
+  }
+
+  /** What the Replays plugin needs to find the replay of a match, or to show it without. */
+  forReplays(id: number): ForReplays | null {
+    const row = this.#one("SELECT * FROM matches WHERE id = :id AND done = 1", { id });
+    if (!row) return null;
+    const { source, key, online, startedAt, endedAt, score, ending, players } = this.#recorded(row);
+    return {
+      source,
+      match: {
+        // Local matches have made up keys, which can come back.
+        key: online ? key : `${key} ${startedAt}`,
+        guid: online ? key : null,
+        startedAt,
+        endedAt,
+        score,
+        finished: ending === "finished",
+        players: players.map(({ id, name, team }) => ({ id, name, team })),
+      },
+      analysis: this.#analysis(id),
+    };
   }
 
   /** Stops waiting for the rest of a match. */

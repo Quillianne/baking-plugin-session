@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { connect } from "@bakingcore/sdk";
-import type { Functions } from "../../contract/index.d.ts";
-import { SESSION } from "../shared/contract.ts";
+import type { Analysis, Functions } from "../../contract/index.d.ts";
+import { REPLAYS, SESSION } from "../shared/contract.ts";
 import { keyLooks } from "./keys.ts";
 import { Recorder } from "./recorder.ts";
 import { LOCAL, Store } from "./store.ts";
@@ -44,12 +44,29 @@ function handle<N extends keyof Functions>(
   baking.handle<Functions[N][0]>(`${SESSION}/${name}`, action);
 }
 
+/** The Replays plugin receives the last events of a match at about the same time. */
+const SETTLE = 2_000;
+
+/** Asks it what it saw of a match, since it forgets it. */
+function keepAnalysis(id: number, key: string, source: string): void {
+  setTimeout(async () => {
+    try {
+      const analysis = await baking.call<Analysis | null>(`${REPLAYS}/seen`, { key, source });
+      if (!analysis) return;
+      store.keepAnalysis(id, analysis);
+      changed();
+    } catch (error) {
+      baking.log.warn(`the touches of this match are not kept: ${error instanceof Error ? error.message : error}`);
+    }
+  }, SETTLE);
+}
+
 /** One for each PC, since matches can take place at the same time. */
 const recorders = new Map<string, Recorder>();
 function recorderOf(source: string): Recorder {
   let recorder = recorders.get(source);
   if (!recorder) {
-    recorder = new Recorder(store, changed, source);
+    recorder = new Recorder(store, changed, source, (id, key) => keepAnalysis(id, key, source));
     recorders.set(source, recorder);
   }
   return recorder;
@@ -89,6 +106,7 @@ handle("matches", (input) => {
   return store.matches(filter, limit, before);
 });
 handle("match", ({ id }) => store.match(id));
+handle("forReplays", ({ id }) => store.forReplays(id));
 handle("sessions", (input) => store.sessions(input?.limit ?? 50, input?.before));
 handle("groups", ({ by, filter }) => store.groups(by, filter ?? {}));
 handle("players", (input) => {

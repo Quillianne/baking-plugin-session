@@ -127,3 +127,32 @@ test("is still there the next time", () => {
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+describe("what the Replays plugin saw", () => {
+  const seen = (touches: number) => ({ touches: Array.from({ length: touches }, () => [0.5, 0.5, 0] as [number, number, number]) });
+
+  test("stays with the match, and leaves with it", () => {
+    const game = new Game();
+    game.full("A", 0);
+    const id = game.last?.id ?? 0;
+    expect(game.store.forReplays(id)).toMatchObject({
+      source: "local", analysis: null, match: { key: "A", guid: "A", finished: true, score: { blue: 1, orange: 0 } },
+    });
+    game.store.keepAnalysis(id, seen(3));
+    // After a new start, there is less of it.
+    game.store.keepAnalysis(id, seen(1));
+    expect(game.store.forReplays(id)?.analysis?.touches).toHaveLength(3);
+    game.store.deleteMatch(id);
+    game.store.keepAnalysis(id, seen(3));
+    expect(game.store.forReplays(id)).toBeNull();
+  });
+
+  test("two local matches with the same key are told apart", () => {
+    const game = new Game();
+    game.full("A", 0, { guid: null }).wait(2 * HOUR).full("A", 0, { guid: null });
+    const keys = game.store.matches({}, 10).matches.map(({ id }) => game.store.forReplays(id)?.match);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]?.key).not.toBe(keys[1]?.key);
+    expect(keys[0]?.guid).toBeNull();
+  });
+});
