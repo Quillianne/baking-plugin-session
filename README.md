@@ -64,6 +64,9 @@ times you met each player of the match, with you or against you, in your whole h
 - Under **Appearance**, choose it with or without the players. They can also
   show at kickoffs only.
 - It hides in the menus, during goal replays and at the end of the match, and when you watch.
+- In freeplay and custom training, it shows the session without players, since nobody else
+  is there. In the overlay editor, the scene must show it there too: leave the element always
+  visible, or choose **Same as in a match** under **In freeplay**.
 
 ## For other plugins
 
