@@ -24,6 +24,7 @@ import type {
   Streak,
   Tally,
 } from "../../contract/index.d.ts";
+import { ofGame } from "../shared/account.ts";
 import type { KeptAccounts } from "../shared/contract.ts";
 
 const HOUR = 3_600_000;
@@ -31,10 +32,13 @@ const RECENT = 20;
 /** A match that stopped can be taken up again for this long. */
 const RESUMABLE = HOUR;
 
+/** Begins the key of a match whose replay has no identifier. */
+export const NO_IDENTIFIER = "replay ";
+
 /** The source of the game of this PC. */
 export const LOCAL = "local";
 
-export const DEFAULTS: Settings = { pauseHours: 4, countOffline: false };
+export const DEFAULTS: Settings = { pauseHours: 4, countOffline: false, addReplays: true };
 
 /** Each entry brings the file to the next version. Never change one: add another. */
 const MIGRATIONS = [
@@ -107,6 +111,11 @@ const MIGRATIONS = [
      match INTEGER PRIMARY KEY REFERENCES matches (id) ON DELETE CASCADE,
      data TEXT NOT NULL
    ) STRICT;`,
+  // Matches that come from a replay, and the replays that must not become one.
+  `ALTER TABLE matches ADD COLUMN replay TEXT;
+   ALTER TABLE matches ADD COLUMN complete INTEGER NOT NULL DEFAULT 1;
+   ALTER TABLE sessions ADD COLUMN added INTEGER NOT NULL DEFAULT 0;
+   CREATE TABLE settled (key TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER NOT NULL) STRICT;`,
 ];
 
 /** A match as it is recorded. The store adds the rest. */
@@ -133,12 +142,23 @@ export interface Recorded {
   goals: MatchGoal[];
 }
 
+/** Where a match comes from, when it was not followed. */
+export interface FromReplay {
+  replay: string;
+  /** The whole replay could be read. */
+  complete: boolean;
+  /** The time, which tells the session under way. */
+  now: number;
+}
+
 type Row = Record<string, SQLInputValue>;
 type Params = Record<string, SQLInputValue>;
 
 const COLUMNS = ["score", "goals", "assists", "saves", "shots", "demos", "touches"] as const;
-/** BakingCore leaves out the last part, which is zero for whoever owns the account. */
-const ofGame = (id: string) => `${id}|0`;
+/** The key of a match, however the game writes it. */
+export const plain = (key: string) => key.replace(/[^0-9a-z]/gi, "").toUpperCase();
+/** The matches added from replays come after others that are more recent. */
+const LAST_FIRST = "m.started_at DESC, m.id DESC";
 const flag = (value: boolean) => (value ? 1 : 0);
 
 const TOTALS = `
@@ -271,7 +291,7 @@ export class Store {
   accounts(): OwnAccount[] {
     return this.#all(
       `SELECT a.id, count(p.match) AS matches,
-         (SELECT name FROM players WHERE account = a.id ORDER BY match DESC LIMIT 1) AS name
+         (SELECT name FROM players JOIN matches m ON m.id = match WHERE account = a.id ORDER BY ${LAST_FIRST} LIMIT 1) AS name
        FROM accounts a LEFT JOIN players p ON p.account = a.id AND p.me = 1
        GROUP BY a.id ORDER BY matches DESC, a.id`,
     ).map(({ id, name, matches }) => ({ id: String(id), name: String(name ?? ""), matches: Number(matches) }));
@@ -309,7 +329,7 @@ export class Store {
     return this.#transaction(() => this.#write(match, id));
   }
 
-  #write(match: Recorded, id?: number): number {
+  #write(match: Recorded, id?: number, from?: FromReplay): number {
     const me = match.players.find((player) => player.me);
     const team = me?.team ?? null;
     const sizes = [0, 1].map((side) => match.players.filter((p) => p.team === side && !p.left).length);
@@ -337,13 +357,15 @@ export class Store {
       team,
       result: resultOf(match.winner, team),
       mvp: flag(isMvp(match, me)),
-      fastest_goal: own.length > 0 ? Math.max(...own) : null,
+      // A replay may not tell it.
+      fastest_goal: Math.max(0, ...own) || null,
       goals: JSON.stringify(match.goals),
+      ...(from && { replay: from.replay, complete: flag(from.complete) }),
     };
     const names = Object.keys(values);
     let saved = id;
     if (saved === undefined) {
-      const session = this.#sessionAt(match.startedAt);
+      const session = from ? this.#pastSessionOf(match, from.now) : this.#sessionAt(match.startedAt);
       this.#run(
         `INSERT INTO matches (session, ${names.join(", ")}) VALUES (:session, ${names.map((n) => `:${n}`).join(", ")})`,
         { ...values, session },
@@ -409,6 +431,73 @@ export class Store {
     return row ? { id: Number(row.id), source: String(row.source) } : null;
   }
 
+  // Matches from replays
+
+  /** The matches that need nothing more, by their identifier in the game. */
+  settledKeys(): Set<string> {
+    const rows = this.#all("SELECT key FROM matches WHERE complete = 1 UNION SELECT key FROM settled");
+    return new Set(rows.map(({ key }) => plain(String(key))));
+  }
+
+  /** Whether the user removed a match of that time, for a replay that has no identifier. */
+  isRemovedAt({ startedAt, endedAt }: { startedAt: number; endedAt: number }): boolean {
+    const middle = Math.round((startedAt + endedAt) / 2);
+    return this.#one("SELECT 1 FROM settled WHERE :middle BETWEEN started_at AND ended_at", { middle }) !== undefined;
+  }
+
+  /** The replay of this match must not be added, now or later. */
+  settle(key: string, { startedAt, endedAt }: { startedAt: number; endedAt: number }): void {
+    this.#run("INSERT OR REPLACE INTO settled VALUES (:key, :startedAt, :endedAt)", { key, startedAt, endedAt });
+  }
+
+  /** The matches followed at about that time, which a replay can be the one of. */
+  followedAround({ startedAt, endedAt }: { startedAt: number; endedAt: number }): number[] {
+    return this.#all(
+      `SELECT id FROM matches WHERE replay IS NULL AND done = 1
+       AND started_at < :endedAt + ${HOUR} AND ended_at > :startedAt - ${HOUR}`,
+      { startedAt, endedAt },
+    ).map(({ id }) => Number(id));
+  }
+
+  /** Adds the match of a replay, or completes it. */
+  addFromReplay(match: Recorded, from: FromReplay): void {
+    this.#transaction(() => {
+      const known = this.#one("SELECT id FROM matches WHERE key = :key AND replay IS NOT NULL", { key: match.key });
+      this.#write(match, known && Number(known.id), from);
+    });
+  }
+
+  /** This account, as it is written in the history. */
+  ownAccount(account: string): string | null {
+    const wanted = account.toLowerCase();
+    return [...this.#accounts].find((id) => id.toLowerCase() === wanted) ?? null;
+  }
+
+  /**
+   * A past session, made if needed. Never the one under way: its numbers show during
+   * the matches.
+   */
+  #pastSessionOf({ startedAt, endedAt }: Recorded, now: number): number {
+    const current = this.#currentSession(now)?.id ?? null;
+    const near = this.#one(
+      `SELECT s.id, s.started_at, max(m.ended_at) AS last FROM sessions s JOIN matches m ON m.session = s.id
+       WHERE s.id IS NOT :current GROUP BY s.id
+       HAVING s.started_at - :endedAt < :pause AND :startedAt - max(m.ended_at) < :pause
+       ORDER BY max(s.started_at - :endedAt, :startedAt - max(m.ended_at), 0), s.id DESC LIMIT 1`,
+      { current, startedAt, endedAt, pause: this.#settings.pauseHours * HOUR },
+    );
+    if (near) {
+      // It must not go on because of a match that is over for a long time.
+      this.#run("UPDATE sessions SET closed = 1, started_at = min(started_at, :startedAt) WHERE id = :id", {
+        id: near.id ?? null,
+        startedAt,
+      });
+      return Number(near.id);
+    }
+    this.#run("INSERT INTO sessions (started_at, closed, added) VALUES (:startedAt, 1, 1)", { startedAt });
+    return Number(this.#one("SELECT last_insert_rowid() AS id")?.id);
+  }
+
   keyOf(id: number): string | null {
     const row = this.#one("SELECT key FROM matches WHERE id = :id", { id });
     return row ? String(row.key) : null;
@@ -442,7 +531,7 @@ export class Store {
       match: {
         // Local matches have made up keys, which can come back.
         key: online ? key : `${key} ${startedAt}`,
-        guid: online ? key : null,
+        guid: online && !key.startsWith(NO_IDENTIFIER) ? key : null,
         startedAt,
         endedAt,
         score,
@@ -479,7 +568,7 @@ export class Store {
       `SELECT s.id, s.closed, s.started_at, min(m.done) AS done,
          max(CASE WHEN m.team IS NOT NULL OR coalesce(m.source, 'local') = 'local' THEN m.ended_at END) AS last
        FROM sessions s LEFT JOIN matches m ON m.session = s.id
-       WHERE s.id = (SELECT max(id) FROM sessions) GROUP BY s.id`,
+       WHERE s.id = (SELECT max(id) FROM sessions WHERE added = 0) GROUP BY s.id`,
     );
     if (!row || row.closed === 1) return null;
     const last = Number(row.last ?? row.started_at);
@@ -512,6 +601,15 @@ export class Store {
     this.#run("UPDATE matches SET result = :result, corrected = 1 WHERE id = :id", { id, result });
   }
 
+  /** The user does not want it: its replay must not bring it back. */
+  removeMatch(id: number): void {
+    const row = this.#one("SELECT * FROM matches WHERE id = :id", { id });
+    if (!row) return;
+    const { key, startedAt, endedAt } = this.#recorded(row);
+    this.settle(row.online === 1 ? key : `${key} ${startedAt}`, { startedAt, endedAt });
+    this.deleteMatch(id);
+  }
+
   deleteMatch(id: number): void {
     this.#transaction(() => {
       this.#run("DELETE FROM matches WHERE id = :id", { id });
@@ -539,13 +637,13 @@ export class Store {
 
   #tally(filter: Filter): Tally {
     const { where, params } = this.#where(filter, true);
-    const rows = this.#all(`SELECT m.* FROM matches m WHERE ${where} ORDER BY m.id DESC LIMIT ${RECENT}`, params);
+    const rows = this.#all(`SELECT m.* FROM matches m WHERE ${where} ORDER BY ${LAST_FIRST} LIMIT ${RECENT}`, params);
     return { ...this.numbers(filter), recent: this.#summaries(rows) };
   }
 
-  /** Unlike the numbers, it takes the match under way. */
+  /** Unlike the numbers, it takes the match under way, and only those that were followed. */
   #lastPlaylist(): number | null {
-    const row = this.#one(`SELECT m.playlist FROM matches m WHERE ${this.#counted()} ORDER BY m.id DESC LIMIT 1`);
+    const row = this.#one(`SELECT m.playlist FROM matches m WHERE ${this.#counted()} AND m.replay IS NULL ORDER BY ${LAST_FIRST} LIMIT 1`);
     return (row?.playlist ?? null) as number | null;
   }
 
@@ -562,7 +660,7 @@ export class Store {
 
   #streak(where: string, params: Params): Streak | null {
     const last = this.#db
-      .prepare(`SELECT m.result FROM matches m WHERE ${where} AND m.result IS NOT NULL ORDER BY m.id DESC`)
+      .prepare(`SELECT m.result FROM matches m WHERE ${where} AND m.result IS NOT NULL ORDER BY ${LAST_FIRST}`)
       .iterate(params) as Iterable<Row>;
     let first: Result | undefined;
     let count = 0;
@@ -578,8 +676,8 @@ export class Store {
     const { where, params } = this.#where(filter, false);
     if (before !== undefined) params.before = before;
     const rows = this.#all(
-      `SELECT m.* FROM matches m WHERE ${where}${before === undefined ? "" : " AND m.id < :before"}
-       ORDER BY m.id DESC LIMIT ${limit + 1}`,
+      `SELECT m.* FROM matches m WHERE ${where}${before === undefined ? "" : " AND (m.started_at, m.id) < (SELECT started_at, id FROM matches WHERE id = :before)"}
+       ORDER BY ${LAST_FIRST} LIMIT ${limit + 1}`,
       params,
     );
     return { matches: this.#summaries(rows.slice(0, limit)), more: rows.length > limit };
@@ -590,13 +688,14 @@ export class Store {
     return row ? this.#match(row) : null;
   }
 
-  sessions(limit: number, before?: number): { sessions: Session[]; more: boolean } {
+  sessions(limit: number, before?: number, id?: number): { sessions: Session[]; more: boolean } {
     const rows = this.#all(
       `SELECT s.id, s.started_at, max(m.ended_at) AS ended_at
        FROM sessions s JOIN matches m ON m.session = s.id AND m.done = 1
-       ${before === undefined ? "" : "WHERE s.id < :before"}
-       GROUP BY s.id ORDER BY s.id DESC LIMIT ${limit + 1}`,
-      before === undefined ? {} : { before },
+       WHERE ${before === undefined ? "1" : "(s.started_at, s.id) < (SELECT started_at, id FROM sessions WHERE id = :before)"}
+         AND ${id === undefined ? "1" : "s.id = :id"}
+       GROUP BY s.id ORDER BY s.started_at DESC, s.id DESC LIMIT ${limit + 1}`,
+      { ...(before !== undefined && { before }), ...(id !== undefined && { id }) },
     );
     const sessions = rows.slice(0, limit).map((row) => ({
       id: Number(row.id),
@@ -632,22 +731,18 @@ export class Store {
          SELECT DISTINCT p.account FROM players p JOIN matches m ON m.id = p.match
          WHERE p.account IS NOT NULL AND p.me = 0 AND m.team IS NOT NULL AND m.done = 1 ${condition}
        )
-       SELECT p.account AS id, max(m.id) AS last, max(m.ended_at) AS seen,
+       -- SQLite takes the name from the match that has the maximum.
+       SELECT p.account AS id, p.name, max(m.ended_at) AS seen,
          ${count("=", "")} AS t, ${count("=", "win")} AS tw, ${count("=", "loss")} AS tl,
          ${count("<>", "")} AS a, ${count("<>", "win")} AS aw, ${count("<>", "loss")} AS al
        FROM found JOIN players p ON p.account = found.account JOIN matches m ON m.id = p.match
        WHERE p.me = 0 AND m.team IS NOT NULL AND m.done = 1
-       GROUP BY p.account ORDER BY last DESC, p.account LIMIT ${limit} OFFSET ${offset}`,
+       GROUP BY p.account ORDER BY seen DESC, p.account LIMIT ${limit} OFFSET ${offset}`,
       params,
     );
     return rows.map((row) => ({
       id: String(row.id),
-      name: String(
-        this.#one("SELECT name FROM players WHERE match = :last AND account = :id", {
-          last: row.last ?? null,
-          id: row.id ?? null,
-        })?.name,
-      ),
+      name: String(row.name),
       lastSeenAt: Number(row.seen),
       together: { matches: Number(row.t), wins: Number(row.tw), losses: Number(row.tl) },
       against: { matches: Number(row.a), wins: Number(row.aw), losses: Number(row.al) },
@@ -699,6 +794,8 @@ export class Store {
       team: row.team as number | null,
       result: row.result as Result | null,
       corrected: row.corrected === 1,
+      replay: row.replay as string | null,
+      complete: row.complete === 1,
       counted: row.team !== null && (online || this.#settings.countOffline),
       me: me && row.team !== null ? { ...numbersOf(me), mvp: row.mvp === 1 } : null,
     };
