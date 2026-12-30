@@ -16,6 +16,8 @@ Its page is *My matches* in the menu of BakingCore.
   itself once you save it in the game. One button opens it in the game, another shows its
   analysis. Without a replay, the analysis shows what was seen during the match.
   The matches that miss theirs are listed while the game still has them.
+- **Console matches**: those that BakingCore could not follow come from
+  [their replays](#from-your-replays).
 - **Statistics**: by period, mode and arena.
 - **Players**: those you met, with your results with them and against them.
 - **Several PCs**: each PC that BakingCore follows has its own settings, to record
@@ -36,7 +38,8 @@ BakingCore gives to the plugin.
 | Offline, with bots | yes | if you turn it on |
 | Watched as a spectator | yes | no |
 | Left before the end | yes | yes, without a win or a loss |
-| Free play, training, replay files | no | no |
+| Only known from a replay where you play | unless you turn it off | yes, if online |
+| Free play, training, replays of others | no | no |
 | On a linked PC where you play | if you turn it on | yes |
 | On a linked PC where someone else plays | if you turn it on | only if you are in the match |
 
@@ -51,6 +54,23 @@ BakingCore must be open during the match. If it starts in the middle, earlier
 goals are missing from the list, but the score is right.
 
 The game does not give the rank or the MMR, so neither is here.
+
+## From your replays
+
+With the Replays plugin 1.15 or later, the matches that you played without BakingCore are
+added from the replays of this PC, such as those of a console that it downloads. Say which
+player you are on the page of one of these replays, with “That's me”, and the others follow.
+
+- A match that was followed is not added twice: it stays as it is. When only you can tell
+  whether a replay is one of your matches, a question shows at the top of the page.
+- A match joins the past session of its time, or makes one. The session under way, its
+  streak and the mode that you are playing never change.
+- One that you delete does not come back.
+- Everything is in the replay: mode, players, goals, demolitions. If an update of the game
+  makes it unreadable for a while, only its start is used, and the rest comes later.
+- Touches are only known since September 2026. They are zero before.
+
+Matches are added between two matches, never during one. A setting turns this off.
 
 ## By mode
 
@@ -115,6 +135,7 @@ const { matches } = await baking.call("baking.session@1/matches", { limit: 10 })
 | `players`, `player` | The players met. Scenes can call the second one |
 | `startSession` | Begins a new session, from a Stream Deck for example |
 | `pressKey` | What the Stream Deck plugin calls |
+| `doubts`, `settleDoubt` | The replays that may be those of matches already there |
 | `setResult`, `deleteMatch`, `configure` | Corrections and settings |
 | `configurePc` | Records the matches of a PC or not, and says who plays there |
 | `accounts`, `removeAccount` | The accounts of the user. BakingCore removes them itself since 0.2.0-beta.7 |
@@ -144,7 +165,7 @@ command.
 | Folder | |
 | --- | --- |
 | `contract` | What the plugin shares, under the MIT licence |
-| `src/logic` | The process: `recorder.ts` follows the game, `store.ts` keeps the history |
+| `src/logic` | The process: `recorder.ts` follows the game, `importer.ts` adds the matches of the replays, `store.ts` keeps the history |
 | `src/panel` | The pages in the app |
 | `src/elements` | The elements for overlays. Never rename one: saved scenes refer to it |
 
