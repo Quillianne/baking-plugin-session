@@ -7,7 +7,7 @@
   import type { History } from "./history.svelte.ts";
   import { say, t } from "./language.ts";
   import Problem from "./Problem.svelte";
-  import type { Found, Obstacle } from "./replays.ts";
+  import type { Found, Obstacle } from "../shared/replays.ts";
 
   interface Props {
     history: History;
