@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
 import type { ElementContext, ElementDefinition, Settings } from "@bakingcore/overlay-elements";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { Current } from "../contract/index.d.ts";
 import manifest from "../baking.json" with { type: "json" };
+import type { Match, Phase, Player } from "@bakingcore/sdk";
+import boostRecord from "../src/elements/boost-record.ts";
+import boost from "../src/elements/boost.ts";
 import { example } from "../src/elements/lib/example.ts";
 import numbers from "../src/elements/numbers.ts";
 import results from "../src/elements/results.ts";
@@ -12,6 +15,7 @@ async function show<S extends Settings>(
   element: ElementDefinition<S>,
   changes: Record<string, unknown> = {},
   current: Current | null = example,
+  more: Record<string, unknown> = {},
 ) {
   const defaults = Object.entries(element.props ?? {}).map(([name, setting]) => [name, setting.default]);
   const root = document.createElement("div").attachShadow({ mode: "open" });
@@ -23,6 +27,7 @@ async function show<S extends Settings>(
     signal: new AbortController().signal,
     watch: (item: string, listener: (value: never) => void) => watchers.set(item, listener),
     call: async () => ({ numbers: { ...example.numbers, wins: 600, losses: 400 }, streak: null }),
+    ...more,
   };
   const handle = await element.mount(root, context as unknown as ElementContext<S>);
   if (current) watchers.get("baking.session@1/current")?.(current as never);
@@ -62,6 +67,96 @@ test("keeps a place for the next matches", async () => {
   expect((await show(results, { count: 3, empty: false }, current)).texts(".result")).toEqual(["V"]);
 });
 
+/** A match of two against two, where the user is the second of the orange team. */
+function inMatch(changes: Partial<Match> = {}) {
+  const people = [["Falcon", 0], ["Ember", 0], ["Quasar", 1], ["Me", 1]] as const;
+  const players = people.map(([name, team], index) => ({
+    shortcut: index + 1, id: name === "Ember" ? "Unknown|0|0" : `Steam|50${index}|0`, name, team,
+  })) as unknown as Player[];
+  let match = {
+    key: "A", phase: "countdown" as Phase, perspective: "player", localPlayer: 4, players, savedReplay: null, target: null,
+    teams: [{ number: 0, primaryColor: "#0000ff" }, { number: 1, primaryColor: "#ff8800" }], ...changes,
+  } as unknown as Match;
+  let send: (state: { match: Match | null }) => void;
+  const asked: string[] = [];
+  return {
+    asked,
+    become(next: Partial<Match> | null) {
+      if (next) match = { ...match, ...next };
+      send({ match: next && match });
+    },
+    context: {
+      game: { onState: (listener: typeof send) => { send = listener; listener({ match }); } },
+      call: async (_: string, { id }: { id: string }) => {
+        asked.push(id);
+        return id === "Steam|502|0" ? { together: { matches: 4 }, against: { matches: 1 } } : null;
+      },
+    },
+  };
+}
+
+test("shows the session and the players around the boost, teammates first", async () => {
+  const { context, asked } = inMatch();
+  const { texts, root, handle, props } = await show(boost, {}, example, context);
+  expect(texts(".record")).toEqual(["6V3D+3"]);
+  // One mark for each match, the oldest first.
+  expect([...root.querySelectorAll(".win, .loss")].map((mark) => mark.classList[1])).toEqual(
+    example.recent.map(({ result }) => result).reverse(),
+  );
+  expect(texts(".name")).toEqual(["Quasar", "Falcon", "Ember"]);
+  // Nothing is known of a bot, and nobody asks.
+  expect(texts(".met")).toEqual(["avec 4contre 1", "nouveau", ""]);
+  expect(asked).toEqual(["Steam|502|0", "Steam|500|0"]);
+  for (const theme of ["classic", "slant"]) {
+    handle?.update?.({ ...props, theme, streak: false } as never);
+    expect(texts(".met")).toEqual(["avec 4contre 1", "nouveau", ""]);
+    expect(texts(".win")[0]).toMatch(/^6/);
+    expect(texts(".streak")).toEqual([]);
+  }
+});
+
+test("shows the session alone around the boost", async () => {
+  const { context, asked } = inMatch();
+  const { texts } = await show(boostRecord, {}, example, context);
+  expect(texts(".record")).toEqual(["6V3D+3"]);
+  expect(texts(".name")).toEqual([]);
+  expect(asked).toEqual([]);
+});
+
+test("is only there while the user drives", async () => {
+  const { context, become } = inMatch();
+  const { texts } = await show(boost, {}, example, context);
+  const seen = (next: Partial<Match> | null) => {
+    become(next);
+    return texts(".record").length > 0;
+  };
+  expect(seen({ phase: "playing" })).toBe(true);
+  expect(seen({ phase: "goalReplay" })).toBe(false);
+  expect(seen({ phase: "countdown" })).toBe(true);
+  expect(seen({ phase: "ended" })).toBe(false);
+  expect(seen(null)).toBe(false);
+  expect(seen({ phase: "playing", perspective: "spectator", localPlayer: null })).toBe(false);
+});
+
+test("can show the players at kickoffs only", async () => {
+  vi.useFakeTimers({ toFake: ["performance"] });
+  try {
+    vi.advanceTimersByTime(60_000);
+    const { context, become } = inMatch();
+    const { texts } = await show(boost, { when: "kickoff" }, example, context);
+    const count = (next: Partial<Match>) => {
+      become(next);
+      return texts(".name").length;
+    };
+    expect(count({ phase: "playing" })).toBe(3);
+    vi.advanceTimersByTime(6_000);
+    expect(count({})).toBe(0);
+    expect(count({ phase: "countdown" })).toBe(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("the manifest names each element", () => {
-  expect(manifest.extends.flatMap(({ entry }) => entry.module ?? [])).toEqual(["elements/numbers.js", "elements/results.js"]);
+  expect(manifest.extends.flatMap(({ entry }) => entry.module ?? [])).toEqual(["elements/numbers.js", "elements/results.js", "elements/boost.js", "elements/boost-record.js"]);
 });

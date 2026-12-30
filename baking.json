@@ -46,6 +46,37 @@
       }
     },
     {
+      "point": "baking.overlay-editor@1/elements",
+      "entry": {
+        "id": "boost",
+        "title": { "en": "Session around the boost", "fr": "Session autour du boost" },
+        "description": {
+          "en": "Around the boost gauge of the game: wins, losses, streak, and how often you met each player.",
+          "fr": "Autour de la jauge de boost du jeu : victoires, défaites, série, et combien de fois tu as croisé chaque joueur."
+        },
+        "module": "elements/boost.js",
+        "icon": "icons/boost.svg",
+        "size": { "width": 626, "height": 333 },
+        "keepRatio": true
+      }
+    },
+    {
+      "point": "baking.overlay-editor@1/elements",
+      "entry": {
+        "id": "boost-record",
+        "variantOf": "baking.session/boost",
+        "title": { "en": "Around the boost, without the players", "fr": "Autour du boost, sans les joueurs" },
+        "description": {
+          "en": "Around the boost gauge of the game: wins, losses and streak.",
+          "fr": "Autour de la jauge de boost du jeu : victoires, défaites et série."
+        },
+        "module": "elements/boost-record.js",
+        "icon": "icons/boost-record.svg",
+        "size": { "width": 626, "height": 333 },
+        "keepRatio": true
+      }
+    },
+    {
       "point": "baking.stream-deck@1/keys",
       "entry": {
         "state": "baking.session@1/keys",
