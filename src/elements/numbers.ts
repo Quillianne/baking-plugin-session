@@ -32,7 +32,7 @@ const CSS = `
 const names = {
   record: t("Wins and losses", "Victoires et défaites"),
   winRate: t("Win rate", "Taux de victoire"),
-  streak: t("Streak", "Série"),
+  streak: t("Streak", "D’affilée"),
   matches: t("Matches", "Matchs"),
   goals: t("Goals", "Buts"),
   assists: t("Assists", "Passes"),

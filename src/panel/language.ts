@@ -172,7 +172,7 @@ const french: Record<Key, string> = {
   wins: "Victoires",
   losses: "Défaites",
   winRate: "Taux de victoire",
-  streak: "Série",
+  streak: "D’affilée",
   winStreak: "{n} victoires de suite",
   lossStreak: "{n} défaites de suite",
   since: "Depuis {time}",

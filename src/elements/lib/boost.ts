@@ -57,7 +57,7 @@ const { radius: _, ...shared } = look;
 const common = {
   theme: choice("dial", names, { label: t("Theme", "Thème") }),
   mode,
-  streak: toggle(true, { label: t("Show the streak", "Afficher la série") }),
+  streak: toggle(true, { label: t("Show the streak", "Afficher les victoires ou défaites d’affilée") }),
   guide: toggle(true, {
     label: t("Show the gauge in the editor", "Montrer la jauge dans l’éditeur"),
     help: t(

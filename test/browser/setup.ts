@@ -42,7 +42,7 @@ export const test = base.extend<{ scenario: string | object; app: App }>({
     const address = new Promise<string>((resolve, reject) => {
       const read = (chunk: Buffer) => {
         output += String(chunk);
-        const url = /Panel "Session": (\S+)/.exec(output)?.[1];
+        const url = /Panel "My matches": (\S+)/.exec(output)?.[1];
         if (url) resolve(url);
       };
       child.stdout.on("data", read);
