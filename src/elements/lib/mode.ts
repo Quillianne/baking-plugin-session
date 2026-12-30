@@ -6,7 +6,7 @@ import { playlistName } from "../../shared/names.ts";
 import { t } from "./look.ts";
 
 /** Those that can be chosen. The others still count as the one being played. */
-const PLAYLISTS = [10, 11, 13, 1, 2, 3, 4, 34, 22, 27, 28, 29, 30, 6] as const;
+const PLAYLISTS = [10, 11, 13, 61, 1, 2, 3, 4, 34, 22, 27, 28, 29, 30, 6] as const;
 
 type Mode = "played" | "all" | `playlist-${(typeof PLAYLISTS)[number]}`;
 
