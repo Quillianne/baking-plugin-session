@@ -148,12 +148,12 @@ export const boostElement = (players: boolean) =>
         fit();
       };
 
-      /** Names have the width that their font gives them. */
+      /** The width of a text depends on its font: again once it is there. */
       const fit = () => {
         for (const node of box.querySelectorAll<SVGElement>(".name")) {
           node.dataset.full ??= node.textContent ?? "";
           node.textContent = node.dataset.full;
-          shorten(node, Number(node.dataset.room));
+          shorten(node, node.nextElementSibling as SVGElement);
         }
       };
 

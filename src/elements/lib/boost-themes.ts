@@ -55,9 +55,8 @@ const text = (x: number, y: number, size: number, content: (Node | string)[], at
 const END = { "text-anchor": "end" };
 const CENTER = { "text-anchor": "middle" };
 
-/** Its class and its room, to shorten it once it is on the page. */
-const nameOf = (x: number, y: number, size: number, name: string, room: number) =>
-  text(x, y, size, [name], { class: "name", "data-room": room });
+/** Followed by the counts: it is shortened to leave them their place, once on the page. */
+const nameOf = (x: number, y: number, size: number, name: string) => text(x, y, size, [name], { class: "name" });
 
 function counts({ met }: Line, say: Shown["say"]): Node[] {
   if (!met) return [];
@@ -119,7 +118,7 @@ export const boostThemes = {
               fill: "none", stroke: TEXT, "stroke-opacity": 0.55, "stroke-width": 1.3,
             }),
             s("rect", { x: x - 226, y, width: 3, height, fill: line.color }),
-            nameOf(x - 216, middle, 16 * k, line.name, 100),
+            nameOf(x - 216, middle, 16 * k, line.name),
             text(x - 14, middle, 14 * k, counts(line, say), { ...END, class: "met" }),
           ];
         }),
@@ -151,7 +150,7 @@ export const boostThemes = {
           return [
             wedge(143, 186, from, to, { fill: BACK }),
             wedge(143, 147, from, to, { fill: color }),
-            text(x, y, 20, [value], { ...CENTER, class: name, "font-weight": 700 }),
+            text(x, y, value.length > 3 ? 18 : 20, [value], { ...CENTER, class: name, "font-weight": 700 }),
           ];
         }),
         ...lines.flatMap((line, index) => {
@@ -161,7 +160,7 @@ export const boostThemes = {
           return [
             s("rect", { x: x - 226, y, width: 226, height, rx: 7, fill: BACK }),
             s("circle", { cx: x - 213, cy: middle, r: 4, fill: line.color }),
-            nameOf(x - 202, middle, 16 * k, line.name, 96),
+            nameOf(x - 202, middle, 16 * k, line.name),
             text(x - 11, middle, 14 * k, counts(line, say), { ...END, class: "met" }),
           ];
         }),
@@ -216,7 +215,7 @@ export const boostThemes = {
           return [
             ...plate(x + 2, y, 232, height, BACK),
             s("path", { d: slanted(x - 224, y, 6, height), fill: line.color }),
-            nameOf(x - 222, middle, 14.5 * k, line.name.toUpperCase(), 100),
+            nameOf(x - 222, middle, 14.5 * k, line.name.toUpperCase()),
             text(x - 18, middle, 13.5 * k, counts(line, say), { ...END, class: "met" }),
           ];
         }),

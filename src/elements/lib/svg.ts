@@ -18,13 +18,17 @@ export const round = (value: number) => Math.round(value * 100) / 100;
 export const path = (...parts: (string | number)[]) =>
   parts.map((part) => (typeof part === "number" ? round(part) : part)).join(" ");
 
-/** Shortens a text already on the page until it fits. */
-export function shorten(node: SVGElement, width: number): void {
+const GAP = 10;
+
+/** Shortens a text already on the page until it ends before the next one. */
+export function shorten(node: SVGElement, next: SVGElement): void {
   const text = node as SVGTextElement;
-  // Tests have no text to measure.
+  // Tests have nothing to measure with.
   if (typeof text.getComputedTextLength !== "function") return;
+  const end = next.textContent ? (next as SVGTextElement).getBBox().x : Number(next.getAttribute("x"));
+  const room = end - GAP - Number(text.getAttribute("x"));
   const letters = [...(text.textContent ?? "")];
-  while (letters.length > 1 && text.getComputedTextLength() > width) {
+  while (letters.length > 1 && text.getComputedTextLength() > room) {
     letters.pop();
     text.textContent = `${letters.join("").trimEnd()}…`;
   }
