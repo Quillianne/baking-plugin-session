@@ -84,7 +84,20 @@ function driver(match: Match, preview: boolean): Player | undefined {
   const find = (shortcut: number | null | undefined) => match.players.find((player) => player.shortcut === shortcut);
   if (match.savedReplay || !DRIVING.has(match.phase)) return undefined;
   if (preview) return find(match.localPlayer) ?? find(match.target?.shortcut) ?? match.players[0];
-  return match.perspective === "spectator" ? undefined : find(match.localPlayer);
+  if (match.perspective === "spectator") return undefined;
+  return find(match.localPlayer) ?? (inTraining(match) ? match.players[0] : undefined);
+}
+
+/** As the game numbers them: freeplay, custom training and its editor, freeplay with friends. */
+const TRAINING = new Set([9, 20, 21, 73]);
+
+/**
+ * BakingCore finds the user by the cars that the game hides from them. Alone in
+ * training, none is hidden. A match online with one player can be watched, so it
+ * does not count.
+ */
+function inTraining({ guid, playlist, players }: Match): boolean {
+  return players.length === 1 && (playlist ? TRAINING.has(playlist) : guid === null);
 }
 
 export const boostElement = (players: boolean) =>

@@ -81,6 +81,7 @@ function inMatch(changes: Partial<Match> = {}) {
   const asked: string[] = [];
   return {
     asked,
+    match,
     become(next: Partial<Match> | null) {
       if (next) match = { ...match, ...next };
       send({ match: next && match });
@@ -136,6 +137,30 @@ test("is only there while the user drives", async () => {
   expect(seen({ phase: "ended" })).toBe(false);
   expect(seen(null)).toBe(false);
   expect(seen({ phase: "playing", perspective: "spectator", localPlayer: null })).toBe(false);
+});
+
+test("shows the session in freeplay, where nobody else is", async () => {
+  const { players } = inMatch().match;
+  const alone = { guid: null, playlist: 9, perspective: "unknown", localPlayer: null, players: players.slice(3) } as const;
+  const { context, become, asked } = inMatch({ ...alone, phase: "waiting" });
+  const { texts } = await show(boost, {}, example, context);
+  const seen = (next: Partial<Match>) => {
+    become({ ...alone, phase: "playing", ...next });
+    return texts(".record").length > 0;
+  };
+  expect(texts(".record")).toEqual(["6V3D+3"]);
+  expect(texts(".name")).toEqual([]);
+  expect(asked).toEqual([]);
+  expect(seen({})).toBe(true);
+  expect(seen({ phase: "goal" })).toBe(true);
+  // The game does not always tell the playlist.
+  expect(seen({ playlist: null })).toBe(true);
+  expect(seen({ perspective: "spectator" })).toBe(false);
+  // Someone who watches a match online, with one player so far.
+  expect(seen({ playlist: null, guid: "A" })).toBe(false);
+  expect(seen({ playlist: 6, guid: "A" })).toBe(false);
+  // Nothing tells which one is the user.
+  expect(seen({ players })).toBe(false);
 });
 
 test("can show the players at kickoffs only", async () => {
