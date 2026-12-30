@@ -404,13 +404,14 @@ export class Store {
 
   /**
    * Finds the record of a match that BakingCore shows again, after a cut or a new
-   * start. The simulator gives the same key to different matches, hence the care.
+   * start, or because the player came back to it. The key of an online match is its
+   * own, but the simulator gives the same one again, hence the care once it is finished.
    */
   resumable(source: string, key: string, origin: number, joined: boolean, over: boolean, now: number): (Recorded & { id: number }) | null {
     const row = this.#one("SELECT * FROM matches WHERE key = :key AND coalesce(source, :source) = :source ORDER BY id DESC LIMIT 1", { source, key });
     if (!row || now - Number(row.ended_at) > RESUMABLE) return null;
     const finished = row.ending === "finished" || row.ending === "cancelled";
-    const same = row.origin === origin || (joined && (over || !finished));
+    const same = row.origin === origin || (finished ? joined && over : joined || row.online === 1);
     if (!same) return null;
     return { ...this.#recorded(row), source, origin };
   }

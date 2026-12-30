@@ -173,7 +173,7 @@ test("the matches left before this version become losses", () => {
     leave("Chosen").store.setResult(game.last?.id ?? 0, null);
     leave("Watched");
     // The player came back, which made another match.
-    leave("Again").full("Other", 0).full("Again", 0);
+    leave("Again").full("Other", 0);
     game.store.close();
     const db = new DatabaseSync(path);
     db.exec(`UPDATE matches SET result = NULL WHERE ending = 'left';
@@ -182,7 +182,7 @@ test("the matches left before this version become losses", () => {
       PRAGMA user_version = 4;`);
     db.close();
     const store = new Store(path);
-    expect(store.matches({}, 10).matches.map(({ result }) => result).reverse()).toEqual(["loss", null, null, null, "win", "win"]);
+    expect(store.matches({}, 10).matches.map(({ result }) => result).reverse()).toEqual(["loss", null, null, null, "win"]);
     store.close();
   } finally {
     rmSync(folder, { recursive: true, force: true });

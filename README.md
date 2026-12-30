@@ -44,6 +44,9 @@ BakingCore gives to the plugin.
 | On a linked PC where you play | if you turn it on | yes |
 | On a linked PC where someone else plays | if you turn it on | only if you are in the match |
 
+If you come back to a match that you left, for instance after a disconnection, the loss goes
+away and the match gets the result of its end. This works up to an hour after you left.
+
 A match seen by two PCs is recorded once, from the PC where you play.
 
 Your accounts are those of “My accounts”, in the settings of BakingCore. If someone else

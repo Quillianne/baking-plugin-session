@@ -122,6 +122,67 @@ describe("a match left before the end is a loss", () => {
   });
 });
 
+describe("a player who comes back to the match", () => {
+  /** The game may say that the match begins, as the first time, or show it under way. */
+  const comeBack = (game: Game, joinedInProgress: boolean) => {
+    const { players, teams, clock } = game.match;
+    game.wait(MINUTE).open("A", { players, teams, clock, joinedInProgress });
+    return game;
+  };
+
+  test.each([true, false])("gets the result of its end (joined under way: %s)", (joined) => {
+    const game = new Game();
+    game.full("Before", 0).open("A").kickOff().goal(5).play(100).leave();
+    expect(game.store.current(game.now)).toMatchObject({ numbers: { wins: 1, losses: 1 }, streak: { result: "loss" } });
+
+    // The loss goes away at once, and the others see it.
+    const { changes } = game;
+    comeBack(game, joined);
+    expect(game.changes).toBeGreaterThan(changes);
+    expect(game.store.current(game.now)).toMatchObject({ numbers: { wins: 1, losses: 0 }, streak: { result: "win", count: 1 } });
+
+    game.kickOff().goal(1).goal(1).play(100).end(0).leave();
+    expect(game.store.matches({}, 10).matches).toHaveLength(2);
+    expect(game.last).toMatchObject({ ending: "finished", result: "win", seconds: 200, score: { blue: 2, orange: 1 } });
+    expect(game.last?.goals).toHaveLength(3);
+    expect(game.store.current(game.now)).toMatchObject({ numbers: { wins: 2, losses: 0 }, streak: { result: "win", count: 2 } });
+  });
+
+  test("loses if it leaves again", () => {
+    const game = new Game();
+    game.open("A").kickOff().play(30).leave();
+    comeBack(game, false).kickOff().play(30).leave();
+    expect(game.store.matches({}, 10).matches).toHaveLength(1);
+    expect(game.last).toMatchObject({ ending: "left", result: "loss" });
+  });
+
+  test("only sees the final screen", () => {
+    const game = new Game();
+    game.open("A").kickOff().play(30).leave();
+    game.wait(MINUTE).open("A", { joinedInProgress: true, phase: "ended", winner: 0 }).leave();
+    expect(game.last).toMatchObject({ ending: "finished", result: "win" });
+  });
+
+  test("keeps the result that the user chose", () => {
+    const game = new Game();
+    game.open("A").kickOff().play(30).leave();
+    game.store.setResult(game.last?.id ?? 0, "loss");
+    comeBack(game, false).kickOff().end(0).leave();
+    expect(game.last).toMatchObject({ ending: "finished", result: "loss", corrected: true });
+  });
+
+  test("but only opened its replay, which changes nothing", () => {
+    const game = new Game();
+    game.open("A").kickOff().play(30).leave();
+    const before = game.last;
+    comeBack(game, true).kickOff();
+    expect(game.last).toBeNull();
+    game.match.savedReplay = { fileName: "", date: "" };
+    game.state().wait(5000).leave();
+    expect(game.last).toEqual(before);
+  });
+});
+
 describe("a match without a result", () => {
   test("when BakingCore stops, since the match goes on without it", () => {
     const game = new Game();
