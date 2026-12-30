@@ -1,6 +1,6 @@
 {
   "name": "baking.session",
-  "version": "1.5",
+  "version": "1.6",
   "description": "The matches played, and their statistics.",
   "data": {
     "current": {
@@ -92,6 +92,8 @@
               "result",
               "corrected",
               "counted",
+              "replay",
+              "complete",
               "me"
             ],
             "properties": {
@@ -122,6 +124,14 @@
               "result": { "enum": ["win", "loss", null] },
               "corrected": { "description": "The user chose the result.", "type": "boolean" },
               "counted": { "description": "Counts in the numbers.", "type": "boolean" },
+              "replay": {
+                "description": "The replay that it was added from, for a match that BakingCore did not follow. Null otherwise.",
+                "type": ["string", "null"]
+              },
+              "complete": {
+                "description": "False when the replay could not be read to its end: the mode, the demolitions and the times of the goals are not known.",
+                "type": "boolean"
+              },
               "me": {
                 "description": "What the player did. Null for a spectator.",
                 "type": ["object", "null"],
@@ -163,14 +173,15 @@
     "revision": { "description": "Goes up when anything in the history changes.", "type": "integer" },
     "settings": {
       "type": "object",
-      "required": ["pauseHours", "countOffline"],
+      "required": ["pauseHours", "countOffline", "addReplays"],
       "properties": {
         "pauseHours": {
           "description": "Hours without a match after which a new session begins.",
           "type": "number",
           "exclusiveMinimum": 0
         },
-        "countOffline": { "description": "Count matches that are not online.", "type": "boolean" }
+        "countOffline": { "description": "Count matches that are not online.", "type": "boolean" },
+        "addReplays": { "description": "Add the matches that are only known from a replay.", "type": "boolean" }
       }
     },
     "keys": {
@@ -323,6 +334,8 @@
                 "result",
                 "corrected",
                 "counted",
+                "replay",
+                "complete",
                 "me"
               ],
               "properties": {
@@ -353,6 +366,14 @@
                 "result": { "enum": ["win", "loss", null] },
                 "corrected": { "description": "The user chose the result.", "type": "boolean" },
                 "counted": { "description": "Counts in the numbers.", "type": "boolean" },
+                "replay": {
+                  "description": "The replay that it was added from, for a match that BakingCore did not follow. Null otherwise.",
+                  "type": ["string", "null"]
+                },
+                "complete": {
+                  "description": "False when the replay could not be read to its end: the mode, the demolitions and the times of the goals are not known.",
+                  "type": "boolean"
+                },
                 "me": {
                   "description": "What the player did. Null for a spectator.",
                   "type": ["object", "null"],
@@ -403,6 +424,8 @@
           "result",
           "corrected",
           "counted",
+          "replay",
+          "complete",
           "me",
           "partial",
           "winner",
@@ -437,6 +460,14 @@
           "result": { "enum": ["win", "loss", null] },
           "corrected": { "description": "The user chose the result.", "type": "boolean" },
           "counted": { "description": "Counts in the numbers.", "type": "boolean" },
+          "replay": {
+            "description": "The replay that it was added from, for a match that BakingCore did not follow. Null otherwise.",
+            "type": ["string", "null"]
+          },
+          "complete": {
+            "description": "False when the replay could not be read to its end: the mode, the demolitions and the times of the goals are not known.",
+            "type": "boolean"
+          },
           "me": {
             "description": "What the player did. Null for a spectator.",
             "type": ["object", "null"],
@@ -579,7 +610,8 @@
         "additionalProperties": false,
         "properties": {
           "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
-          "before": { "type": "integer" }
+          "before": { "type": "integer" },
+          "id": { "description": "Only this one.", "type": "integer" }
         }
       },
       "output": {
@@ -841,6 +873,35 @@
       },
       "output": { "type": "null" }
     },
+    "doubts": {
+      "description": "Replays that may be those of matches of the history, which only the user can tell. They wait for `settleDoubt`.",
+      "output": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["name", "startedAt", "match"],
+          "properties": {
+            "name": { "description": "Of the replay.", "type": "string" },
+            "startedAt": { "description": "Milliseconds since 1970.", "type": "integer" },
+            "match": { "description": "Its identifier in the history.", "type": "integer" }
+          }
+        }
+      }
+    },
+    "settleDoubt": {
+      "description": "Says whether a replay is the one of a match. If not, its own match is added.",
+      "input": {
+        "type": "object",
+        "required": ["match", "name", "yes"],
+        "additionalProperties": false,
+        "properties": {
+          "match": { "type": "integer" },
+          "name": { "type": "string" },
+          "yes": { "type": "boolean" }
+        }
+      },
+      "output": { "type": "null" }
+    },
     "configure": {
       "description": "Changes some settings.",
       "input": {
@@ -848,7 +909,8 @@
         "additionalProperties": false,
         "properties": {
           "pauseHours": { "type": "number", "minimum": 0.5, "maximum": 48 },
-          "countOffline": { "type": "boolean" }
+          "countOffline": { "type": "boolean" },
+          "addReplays": { "type": "boolean" }
         }
       },
       "output": { "type": "null" }

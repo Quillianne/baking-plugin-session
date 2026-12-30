@@ -43,7 +43,7 @@
     const groups = Map.groupBy(matches, ({ session }) => session);
     const sessions = await Promise.all(
       [...groups.keys()].map(async (id) => {
-        const { sessions } = await history.call("sessions", { limit: 1, before: id + 1 });
+        const { sessions } = await history.call("sessions", { id });
         return sessions[0] as Session;
       }),
     );

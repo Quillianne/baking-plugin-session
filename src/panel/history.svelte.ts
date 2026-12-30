@@ -2,7 +2,7 @@ import type { Baking } from "@bakingcore/sdk";
 import { untrack } from "svelte";
 import type { Current, Functions, Pc, Settings } from "../../contract/index.d.ts";
 import { ACCOUNTS, REPLAYS, SESSION, type KeptAccounts } from "../shared/contract.ts";
-import type { Replays } from "./replays.ts";
+import type { Replays } from "../shared/replays.ts";
 
 /** What the process of the plugin knows. */
 export class History {

@@ -61,6 +61,14 @@
           onchange={({ currentTarget }) => void configure({ countOffline: currentTarget.checked })}
         />
       </label>
+      <label>
+        <span>{t("addReplays")}<small>{t("addReplaysHelp")}</small></span>
+        <input
+          type="checkbox"
+          checked={history.settings.addReplays}
+          onchange={({ currentTarget }) => void configure({ addReplays: currentTarget.checked })}
+        />
+      </label>
     </div>
     <section>
       <h2>{t("pcs")}</h2>

@@ -20,6 +20,7 @@ export interface PlayerNumbers {
   saves: number;
   shots: number;
   demos: number;
+  /** Zero in a match added from a replay of before September 2026, which does not tell. */
   touches: number;
 }
 
@@ -70,6 +71,16 @@ export interface MatchSummary {
   result: Result | null;
   /** The user chose the result. */
   corrected: boolean;
+  /**
+   * The replay that it was added from, for a match that BakingCore did not follow, such
+   * as one played on a console.
+   */
+  replay: string | null;
+  /**
+   * `false` when the replay could not be read to its end: the mode, the demolitions and
+   * the times of the goals are not known.
+   */
+  complete: boolean;
   /** Counts in the numbers: watched matches never do. */
   counted: boolean;
   /** What the player did. `null` for a spectator. */
@@ -159,6 +170,17 @@ export interface Settings {
   pauseHours: number;
   /** Count matches that are not online, such as those against bots. */
   countOffline: boolean;
+  /** Add the matches that are only known from a replay. */
+  addReplays: boolean;
+}
+
+/** A replay that may be the one of a match of the history: only the user can tell. */
+export interface Doubt {
+  /** Of the replay. */
+  name: string;
+  startedAt: number;
+  /** Identifier of the match. */
+  match: number;
 }
 
 /** Published as `pcs`: this PC, then those that it follows. */
@@ -244,7 +266,7 @@ export interface Functions {
   ];
   match: [{ id: number }, Match | null];
   forReplays: [{ id: number }, ForReplays | null];
-  sessions: [{ limit?: number; before?: number } | null, { sessions: Session[]; more: boolean }];
+  sessions: [{ limit?: number; before?: number; id?: number } | null, { sessions: Session[]; more: boolean }];
   groups: [{ by: GroupBy; filter?: Filter }, Group[]];
   players: [
     { search?: string; limit?: number; offset?: number } | null,
@@ -255,6 +277,8 @@ export interface Functions {
   pressKey: [{ key: string }, null];
   setResult: [{ id: number; result: Result | null }, null];
   deleteMatch: [{ id: number }, null];
+  doubts: [null, Doubt[]];
+  settleDoubt: [{ match: number; name: string; yes: boolean }, null];
   configure: [Partial<Settings>, null];
   configurePc: [{ source: string; record?: boolean; mine?: boolean }, null];
   accounts: [null, OwnAccount[]];

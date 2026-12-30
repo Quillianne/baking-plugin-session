@@ -120,3 +120,19 @@ test.describe(() => {
     await expect(card.getByRole("button")).toHaveCount(0);
   });
 });
+
+test("adds a console match, unless the user does not want it", async ({ app, page }) => {
+  await page.goto(app.panel);
+  await app.playOnConsole();
+  await page.getByRole("button", { name: "History" }).click();
+  await page.getByRole("button", { name: /Ranked 1v1.*From a replay/ }).click();
+  await expect(page.getByRole("row", { name: /Brioche/ })).toContainText("Epic save");
+  await page.getByRole("button", { name: "Delete this match" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Settings" }).click();
+  // Each choice makes the plugin look again.
+  await page.getByLabel("Add the matches of my replays").uncheck();
+  await page.getByLabel("Add the matches of my replays").check();
+  await app.matches(1);
+  expect((await app.call("matches", null)).matches.filter(({ replay }) => replay)).toEqual([]);
+});

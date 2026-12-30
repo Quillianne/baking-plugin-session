@@ -15,6 +15,8 @@ export interface App {
   call<N extends keyof Functions>(name: N, input: Functions[N][0]): Promise<Functions[N][1]>;
   /** What the stand-in for the Replays plugin was asked last. */
   asked(): { name: string; input: Record<string, unknown> } | undefined;
+  /** A match that only its replay tells about. */
+  playOnConsole(): Promise<unknown>;
   /** Waits until this many matches are over. */
   matches(count: number): Promise<Functions["matches"][1]["matches"]>;
 }
@@ -66,6 +68,7 @@ export const test = base.extend<{ scenario: string | object; withReplays: boolea
         panel,
         call,
         asked: () => asked,
+        playOnConsole: () => baking.call("baking.replays@1/playOnConsole", null),
         async matches(count) {
           await expect
             .poll(async () => (await call("matches", null)).matches.length, { timeout: 30_000 })

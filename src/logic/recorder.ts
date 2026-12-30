@@ -156,6 +156,11 @@ export class Recorder {
     if (this.#live) this.#finish("interrupted", now);
   }
 
+  /** A match takes place. Free play is none. */
+  get isBusy(): boolean {
+    return this.#live !== undefined && !this.#live.over && worthKeeping(this.#live);
+  }
+
   /** The user removed a match: it must not come back while it goes on. */
   forget(key: string): void {
     if (this.#live?.match.key === key) {

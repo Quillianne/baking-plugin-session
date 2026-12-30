@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { History } from "./history.svelte.ts";
+  import Doubts from "./Doubts.svelte";
   import HistoryPage from "./HistoryPage.svelte";
   import { t } from "./language.ts";
   import NewPcs from "./NewPcs.svelte";
@@ -48,6 +49,7 @@
 
 <main>
   <NewPcs {history} />
+  <Doubts {history} />
   {#if match !== undefined}
     <MatchPage {history} id={match} {close} {showPlayer} />
   {/if}
