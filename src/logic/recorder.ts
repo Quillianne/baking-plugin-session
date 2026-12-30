@@ -28,8 +28,10 @@ interface Live {
    * seconds to tell from the replay of a goal.
    */
   unsure: boolean;
-  /** It goes on with a match that was in the history before. */
-  resumed: boolean;
+  /** The match of the history that it goes on with, as it was before. */
+  resumed: (Recorded & { id: number }) | null;
+  /** The history shows it as a match under way. */
+  shown: boolean;
   /** Kick-off took place. */
   played: boolean;
   /** Who won is known, or that nobody did. */
@@ -84,7 +86,8 @@ export class Recorder {
     if (matchKey === this.#closed) return;
     if (event.type === "matchLeft") {
       if (this.#live?.match.key === matchKey) {
-        this.#finish(event.data.reason === "left" ? "left" : "interrupted", now);
+        const { reason } = event.data;
+        this.#finish(reason === "connectionLost" ? this.#gone : "left", now);
       }
       this.#closed = matchKey;
       return;
@@ -177,12 +180,20 @@ export class Recorder {
     else if (live.id !== undefined) this.#store.closeMatch(live.id);
   }
 
+  /**
+   * How a match ends when the game goes away. On this PC, it was closed or it crashed.
+   * For another PC, only the link with it may be cut, while the match goes on there.
+   */
+  get #gone(): Ending {
+    return this.#source === LOCAL ? "left" : "interrupted";
+  }
+
   readonly #scorers = new WeakMap<object, PlayerRef | null>();
 
   #enter(key: string, now: number): Live {
     if (this.#live?.match.key === key) return this.#live;
-    // A message was missed.
-    if (this.#live) this.#finish("interrupted", now);
+    // Another match shows before the message about the end of this one, or without it.
+    if (this.#live) this.#finish(this.#gone, now);
     this.#closed = undefined;
     this.#live = {
       match: {
@@ -209,7 +220,8 @@ export class Recorder {
       local: null,
       watching: false,
       unsure: false,
-      resumed: false,
+      resumed: null,
+      shown: false,
       played: false,
       over: false,
       dirty: false,
@@ -247,7 +259,7 @@ export class Recorder {
     }
     this.#readPlayers(live, state, over);
     if (over && !live.over) this.#end(live, state.winner, now);
-    else if (live.id === undefined && worthKeeping(live)) this.#save(live, now);
+    else if (!live.shown && worthKeeping(live)) this.#save(live, now);
   }
 
   #readPlayers(live: Live, state: Match, over: boolean): void {
@@ -289,10 +301,12 @@ export class Recorder {
     if (!saved) return;
     const { id, ...match } = saved;
     live.id = id;
-    live.resumed = true;
+    live.resumed = saved;
     live.match = {
       ...match,
       done: false,
+      // It has no result any more, until it ends again.
+      ending: "interrupted",
       winner: null,
       seconds: match.seconds + live.match.seconds,
       goals: [...match.goals, ...live.match.goals],
@@ -304,6 +318,7 @@ export class Recorder {
     if (over && (match.ending === "finished" || match.ending === "cancelled")) {
       live.over = true;
       live.match.winner = match.winner;
+      live.match.ending = match.ending;
     }
   }
 
@@ -332,8 +347,13 @@ export class Recorder {
   #drop(): void {
     const live = this.#live;
     this.#live = undefined;
-    if (live?.id === undefined || live.resumed) return;
-    this.#store.deleteMatch(live.id);
+    if (live?.id === undefined) return;
+    if (live.resumed) {
+      if (!live.shown) return;
+      this.#store.save(live.resumed, live.id);
+    } else {
+      this.#store.deleteMatch(live.id);
+    }
     this.#changed();
   }
 
@@ -355,7 +375,8 @@ export class Recorder {
       const scorer = this.#scorers.get(goal);
       if (scorer !== undefined) goal.mine = scorer !== null && scorer.shortcut === me?.shortcut;
     }
-    const begins = live.id === undefined;
+    const begins = !live.shown;
+    live.shown = true;
     live.id = this.#store.save(match, live.id);
     live.savedAt = now;
     live.dirty = false;

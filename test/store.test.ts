@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, test } from "vitest";
 import { Store } from "../src/logic/store.ts";
 import { Game, MINUTE, player } from "./game.ts";
@@ -79,7 +80,7 @@ describe("the modes of a session", () => {
 test("counts streaks over the matches that have a result", () => {
   const game = new Game();
   game.full("A", 1).full("B", 0);
-  game.open("C").kickOff().play(5).leave();
+  game.open("C").kickOff().play(5).end(null).leave();
   game.full("D", 0);
   expect(game.store.numbers({}).streak).toEqual({ result: "win", count: 2 });
   expect(game.store.current(game.now).recent.map(({ result }) => result)).toEqual(["win", null, "win", "loss"]);
@@ -156,6 +157,32 @@ test("is still there the next time", () => {
     expect(store.settings.pauseHours).toBe(2);
     expect(store.accounts()).toEqual([{ id: "Steam|100|0", name: "Me", matches: 2 }]);
     expect(store.matches({}, 10).matches.map(({ ending }) => ending)).toEqual(["interrupted", "finished"]);
+    store.close();
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("the matches left before this version become losses", () => {
+  const folder = mkdtempSync(join(tmpdir(), "baking-session-"));
+  try {
+    const path = join(folder, "history.sqlite");
+    const game = new Game(path);
+    const leave = (key: string) => game.open(key).kickOff().play(5).leave().wait(MINUTE);
+    leave("Left").leave();
+    leave("Chosen").store.setResult(game.last?.id ?? 0, null);
+    leave("Watched");
+    // The player came back, which made another match.
+    leave("Again").full("Other", 0);
+    game.store.close();
+    const db = new DatabaseSync(path);
+    db.exec(`UPDATE matches SET result = NULL WHERE ending = 'left';
+      UPDATE matches SET team = NULL WHERE key = 'Watched';
+      UPDATE matches SET key = 'Again' WHERE key = 'Other';
+      PRAGMA user_version = 4;`);
+    db.close();
+    const store = new Store(path);
+    expect(store.matches({}, 10).matches.map(({ result }) => result).reverse()).toEqual(["loss", null, null, null, "win"]);
     store.close();
   } finally {
     rmSync(folder, { recursive: true, force: true });

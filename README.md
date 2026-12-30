@@ -37,11 +37,15 @@ BakingCore gives to the plugin.
 | Online | yes | yes |
 | Offline, with bots | yes | if you turn it on |
 | Watched as a spectator | yes | no |
-| Left before the end | yes | yes, without a win or a loss |
+| Left before the end, or cut when the game closed | yes | yes, as a loss |
+| Cancelled, or cut when BakingCore closed | yes | yes, without a win or a loss |
 | Only known from a replay where you play | unless you turn it off | yes, if online |
 | Free play, training, replays of others | no | no |
 | On a linked PC where you play | if you turn it on | yes |
 | On a linked PC where someone else plays | if you turn it on | only if you are in the match |
+
+If you come back to a match that you left, for instance after a disconnection, the loss goes
+away and the match gets the result of its end. This works up to an hour after you left.
 
 A match seen by two PCs is recorded once, from the PC where you play.
 

@@ -116,6 +116,10 @@ const MIGRATIONS = [
    ALTER TABLE matches ADD COLUMN complete INTEGER NOT NULL DEFAULT 1;
    ALTER TABLE sessions ADD COLUMN added INTEGER NOT NULL DEFAULT 0;
    CREATE TABLE settled (key TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER NOT NULL) STRICT;`,
+  // A match left before its end is a loss, unless the player came back: that made another one.
+  `UPDATE matches SET result = 'loss'
+   WHERE ending = 'left' AND done = 1 AND corrected = 0 AND team IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM matches later WHERE later.key = matches.key AND later.online = 1 AND later.id > matches.id);`,
 ];
 
 /** A match as it is recorded. The store adds the rest. */
@@ -355,7 +359,7 @@ export class Store {
       orange: match.score.orange,
       winner: match.winner,
       team,
-      result: resultOf(match.winner, team),
+      result: resultOf(match, team),
       mvp: flag(isMvp(match, me)),
       // A replay may not tell it.
       fastest_goal: Math.max(0, ...own) || null,
@@ -400,13 +404,14 @@ export class Store {
 
   /**
    * Finds the record of a match that BakingCore shows again, after a cut or a new
-   * start. The simulator gives the same key to different matches, hence the care.
+   * start, or because the player came back to it. The key of an online match is its
+   * own, but the simulator gives the same one again, hence the care once it is finished.
    */
   resumable(source: string, key: string, origin: number, joined: boolean, over: boolean, now: number): (Recorded & { id: number }) | null {
     const row = this.#one("SELECT * FROM matches WHERE key = :key AND coalesce(source, :source) = :source ORDER BY id DESC LIMIT 1", { source, key });
     if (!row || now - Number(row.ended_at) > RESUMABLE) return null;
     const finished = row.ending === "finished" || row.ending === "cancelled";
-    const same = row.origin === origin || (joined && (over || !finished));
+    const same = row.origin === origin || (finished ? joined && over : joined || row.online === 1);
     if (!same) return null;
     return { ...this.#recorded(row), source, origin };
   }
@@ -867,8 +872,12 @@ const NOTHING: Numbers = {
   touches: 0, mvps: 0, overtimes: 0, goalsFor: 0, goalsAgainst: 0, seconds: 0, fastestGoal: null,
 };
 
-const resultOf = (winner: number | null, team: number | null): Result | null =>
-  winner === null || team === null ? null : winner === team ? "win" : "loss";
+/** Whoever leaves before the end loses, whatever the others do next. */
+function resultOf({ winner, ending }: Recorded, team: number | null): Result | null {
+  if (team === null) return null;
+  if (winner !== null) return winner === team ? "win" : "loss";
+  return ending === "left" ? "loss" : null;
+}
 
 /** The game gives this title to the best score of the winning team. */
 function isMvp({ winner, players }: Recorded, me: MatchPlayer | undefined): boolean {
