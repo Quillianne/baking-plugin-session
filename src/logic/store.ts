@@ -23,6 +23,7 @@ import type {
   Settings,
   Streak,
 } from "../../contract/index.d.ts";
+import type { KeptAccounts } from "../shared/contract.ts";
 
 const HOUR = 3_600_000;
 const RECENT = 20;
@@ -135,6 +136,8 @@ type Row = Record<string, SQLInputValue>;
 type Params = Record<string, SQLInputValue>;
 
 const COLUMNS = ["score", "goals", "assists", "saves", "shots", "demos", "touches"] as const;
+/** BakingCore leaves out the last part, which is zero for whoever owns the account. */
+const ofGame = (id: string) => `${id}|0`;
 const flag = (value: boolean) => (value ? 1 : 0);
 
 const TOTALS = `
@@ -161,6 +164,8 @@ export class Store {
   readonly #db: DatabaseSync;
   #settings: Settings;
   readonly #accounts: Set<string>;
+  /** Those that the user removed in BakingCore, lowercase. */
+  #removed = new Set<string>();
   readonly #pcs: Map<string, Pc>;
 
   constructor(path: string) {
@@ -223,6 +228,39 @@ export class Store {
     return this.#accounts.has(account);
   }
 
+  /** The user said that it is of someone else, even if it plays here. */
+  isRemoved(account: string): boolean {
+    return this.#removed.has(account.toLowerCase());
+  }
+
+  /**
+   * Takes the accounts that BakingCore keeps for every plugin. One that it does not
+   * mention stays. Says whether something changed.
+   */
+  follow({ mine, removed }: KeptAccounts): boolean {
+    this.#removed = new Set(removed.map(({ id }) => ofGame(id).toLowerCase()));
+    const gone = [...this.#accounts].filter((id) => this.isRemoved(id));
+    const known = new Set([...this.#accounts].map((id) => id.toLowerCase()));
+    const added = mine.map(({ id }) => ofGame(id)).filter((id) => !known.has(id.toLowerCase()));
+    for (const id of gone) this.removeAccount(id);
+    for (const id of added) this.#claimAccount(id);
+    return gone.length + added.length > 0;
+  }
+
+  /** The matches already there where this account plays become those of the user. */
+  #claimAccount(id: string): void {
+    this.#transaction(() => {
+      const written = this.#one("SELECT account FROM players WHERE lower(account) = lower(:id) LIMIT 1", { id });
+      const account = String(written?.account ?? id);
+      this.addAccount(account);
+      this.#attribute(this.#all(
+        `SELECT * FROM matches WHERE id IN (SELECT match FROM players WHERE account = :account)
+         AND id NOT IN (SELECT match FROM players WHERE me = 1)`,
+        { account },
+      ));
+    });
+  }
+
   addAccount(id: string): void {
     if (this.#accounts.has(id)) return;
     this.#accounts.add(id);
@@ -247,15 +285,20 @@ export class Store {
         "SELECT * FROM matches WHERE id IN (SELECT match FROM players WHERE account = :id AND me = 1)",
         { id },
       );
-      for (const row of rows) {
-        const match = this.#recorded(row);
-        const me = match.players.find((player) => player.id !== null && this.isMine(player.id));
-        for (const player of match.players) player.me = player === me;
-        for (const goal of match.goals) goal.mine = me !== undefined && goal.scorer === me.name && goal.team === me.team;
-        this.#run("UPDATE matches SET corrected = 0 WHERE id = :id", { id: match.id });
-        this.#write(match, match.id);
-      }
+      this.#attribute(rows);
     });
+  }
+
+  /** Finds the user again in these matches. */
+  #attribute(rows: Row[]): void {
+    for (const row of rows) {
+      const match = this.#recorded(row);
+      const me = match.players.find((player) => player.id !== null && this.isMine(player.id));
+      for (const player of match.players) player.me = player === me;
+      for (const goal of match.goals) goal.mine = me !== undefined && goal.scorer === me.name && goal.team === me.team;
+      this.#run("UPDATE matches SET corrected = 0 WHERE id = :id", { id: match.id });
+      this.#write(match, match.id);
+    }
   }
 
   // Recording

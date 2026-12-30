@@ -15,7 +15,10 @@
     "history": { "kind": "panel", "title": "Session", "file": "panel.html" }
   },
   "provides": ["contract/session.json"],
-  "uses": { "baking.replays": "1.0" },
+  "uses": {
+    "baking.replays": "1.0",
+    "baking.accounts": { "version": "1.0", "optional": true }
+  },
   "extends": [
     {
       "point": "baking.overlay-editor@1/elements",

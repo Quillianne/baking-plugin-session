@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { Accounts } from "../src/logic/accounts.ts";
 import { Game, player } from "./game.ts";
 
 /** Someone else, on their PC, against the same opponents. */
@@ -128,4 +129,43 @@ test("an account that is not mine leaves my numbers, not the history", () => {
   expect(here.last).toMatchObject({ team: null, result: null, corrected: false, me: null, score: { blue: 1 } });
   expect(here.last?.goals.map(({ mine }) => mine)).toEqual([false]);
   expect(store.accounts().map(({ name }) => name)).toEqual(["Me"]);
+});
+
+const account = (id: string, name: string | null = null) => ({ id, name });
+
+test("an account removed in BakingCore leaves my numbers, and comes back with them", () => {
+  const { here, store } = twoPcs();
+  here.full("A", 0);
+  here.full("B", 0, THEIRS);
+  expect(store.follow({ mine: [account("Steam|100")], removed: [account("steam|900")] })).toBe(true);
+  expect(store.numbers({}).numbers.matches).toBe(1);
+  // They play here again.
+  here.full("C", 0, THEIRS);
+  expect(here.last).toMatchObject({ team: null, me: null });
+  expect(store.accounts().map(({ name }) => name)).toEqual(["Me"]);
+
+  const back = { mine: [account("Steam|100"), account("steam|900")], removed: [] };
+  expect(store.follow(back)).toBe(true);
+  expect(store.numbers({}).numbers).toMatchObject({ matches: 3, wins: 3 });
+  expect(here.last?.goals.map(({ mine }) => mine)).toEqual([true]);
+  expect(store.follow(back)).toBe(false);
+});
+
+test("gives BakingCore the accounts that only this plugin knows, once", () => {
+  const { here, store } = twoPcs();
+  here.full("A", 0);
+  store.addAccount("Epic|1|1");
+  const given: unknown[] = [];
+  const accounts = new Accounts(store, async (account) => given.push(account));
+  accounts.share();
+  expect(given).toEqual([]);
+  expect(accounts.areKept).toBe(false);
+  accounts.receive({ mine: [], removed: [] });
+  accounts.share();
+  expect(given).toEqual([{ id: "Steam|100|0", name: "Me" }]);
+  // One that BakingCore does not take stays here.
+  expect(store.isMine("Steam|100|0")).toBe(true);
+  accounts.receive({ mine: [], removed: [account("Steam|100")] });
+  expect(given).toHaveLength(1);
+  expect(store.isMine("Steam|100|0")).toBe(false);
 });
