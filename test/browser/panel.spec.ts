@@ -54,12 +54,10 @@ test("draws the statistics", async ({ app, page }) => {
 });
 
 test("keeps the settings", async ({ app, page }) => {
-  await page.goto(app.panel);
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.goto(app.settings);
   await page.getByLabel("Begin a new session after").fill("2.5");
   await page.getByLabel("Count offline matches").check();
   await page.reload();
-  await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.getByLabel("Begin a new session after")).toHaveValue("2.5");
   await expect(page.getByLabel("Count offline matches")).toBeChecked();
 });
@@ -129,7 +127,7 @@ test("adds a console match, unless the user does not want it", async ({ app, pag
   await expect(page.getByRole("row", { name: /Brioche/ })).toContainText("Epic save");
   await page.getByRole("button", { name: "Delete this match" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.goto(app.settings);
   // Each choice makes the plugin look again.
   await page.getByLabel("Add the matches of my replays").uncheck();
   await page.getByLabel("Add the matches of my replays").check();

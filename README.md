@@ -22,6 +22,8 @@ Its page is *My matches* in the menu of BakingCore.
 - **Players**: those you met, with your results with them and against them.
 - **Several PCs**: each PC that BakingCore follows has its own settings, to record
   its matches or not, and to say whether you play on it.
+- **Settings**: on the page of settings of BakingCore, under “My matches”. This needs
+  BakingCore 0.3.0 or later.
 - **Overlays**: elements for the Overlay Editor plugin, with the numbers of the
   session, the last results, and [the session around your boost](#around-the-boost).
 - **Stream Deck**: with the Stream Deck plugin, keys that show the streak and the

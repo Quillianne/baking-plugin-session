@@ -1,8 +1,8 @@
 {
   "id": "baking.session",
   "name": "Session",
-  "version": "1.10.1",
-  "api": 2,
+  "version": "1.11.0",
+  "api": 3,
   "description": "Keeps your matches on this PC and shows your statistics.",
   "author": "Quillianne",
   "license": "GPL-3.0-or-later",
@@ -12,7 +12,8 @@
   "logic": { "node": "dist/main.js" },
   "web": "dist/web",
   "pages": {
-    "history": { "kind": "panel", "title": { "en": "My matches", "fr": "Mes matchs" }, "file": "panel.html" }
+    "history": { "kind": "panel", "title": { "en": "My matches", "fr": "Mes matchs" }, "file": "panel.html" },
+    "settings": { "kind": "settings", "title": { "en": "My matches", "fr": "Mes matchs" }, "file": "settings.html" }
   },
   "provides": ["contract/session.json"],
   "uses": {

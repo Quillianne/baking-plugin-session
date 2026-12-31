@@ -12,6 +12,8 @@ import type { Functions } from "../../contract/index.d.ts";
 export interface App {
   /** Address of the panel. */
   panel: string;
+  /** Address of the page of settings. */
+  settings: string;
   call<N extends keyof Functions>(name: N, input: Functions[N][0]): Promise<Functions[N][1]>;
   /** What the stand-in for the Replays plugin was asked last. */
   asked(): { name: string; input: Record<string, unknown> } | undefined;
@@ -43,11 +45,13 @@ export const test = base.extend<{ scenario: string | object; withReplays: boolea
       { env: { ...process.env, HOME: home, USERPROFILE: home } },
     );
     let output = "";
-    const address = new Promise<string>((resolve, reject) => {
+    const address = new Promise<[panel: string, settings: string]>((resolve, reject) => {
       const read = (chunk: Buffer) => {
         output += String(chunk);
-        const url = /Panel "My matches": (\S+)/.exec(output)?.[1];
-        if (url) resolve(url);
+        const [panel, settings] = ["Panel", "Settings"].map(
+          (kind) => new RegExp(`${kind} "My matches": (\\S+)`).exec(output)?.[1],
+        );
+        if (panel && settings) resolve([panel, settings]);
       };
       child.stdout.on("data", read);
       child.stderr.on("data", read);
@@ -57,7 +61,7 @@ export const test = base.extend<{ scenario: string | object; withReplays: boolea
     const errors: Error[] = [];
     page.on("pageerror", (error) => errors.push(error));
     try {
-      const panel = await address;
+      const [panel, settings] = await address;
       const { host, hash } = new URL(panel);
       const token = new URLSearchParams(hash.slice(1)).get("token") ?? "";
       const baking = await Baking.open(`ws://${host}/api`, token);
@@ -66,6 +70,7 @@ export const test = base.extend<{ scenario: string | object; withReplays: boolea
       if (withReplays) baking.watch<NonNullable<typeof asked>>("baking.replays@1/asked", (next) => (asked = next));
       await use({
         panel,
+        settings,
         call,
         asked: () => asked,
         playOnConsole: () => baking.call("baking.replays@1/playOnConsole", null),

@@ -41,6 +41,7 @@ export default defineConfig(({ mode }) => {
         preserveEntrySignatures: "strict",
         input: {
           panel: src("panel.html"),
+          settings: src("settings.html"),
           ...Object.fromEntries(elements.map((name) => [name, src(`${name}.ts`)])),
         },
         output: {
