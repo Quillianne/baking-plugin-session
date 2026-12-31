@@ -273,7 +273,7 @@ const french: Record<Key, string> = {
   countOffline: "Compter les matchs hors ligne",
   countOfflineHelp: "Les matchs contre des bots sont toujours gardés, mais ne comptent dans tes chiffres qu’avec cette option.",
   fromReplay: "Depuis un replay",
-  epicSave: "Arrêt épique",
+  epicSave: "Sauvetage miraculeux",
   incomplete: "Ce replay ne peut pas encore être lu jusqu’au bout : il manque le mode, les démos et l’heure des buts. Ils viendront avec une mise à jour du plugin Replays.",
   addReplays: "Ajouter les matchs de mes replays",
   addReplaysHelp: "Ceux que BakingCore n’a pas suivis, comme tes matchs sur console. Il faut le plugin Replays. Ils ne changent jamais la session en cours.",
