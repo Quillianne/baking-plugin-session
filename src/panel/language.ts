@@ -237,7 +237,7 @@ const french: Record<Key, string> = {
   goalsOfMatch: "Buts",
   noGoal: "Aucun but.",
   partial: "BakingCore s’est connecté pendant ce match : les buts d’avant n’y sont pas.",
-  assistBy: "passe de {name}",
+  assistBy: "passe décisive de {name}",
   unknownScorer: "Buteur inconnu",
   you: "Toi",
   leftMatch: "parti",
