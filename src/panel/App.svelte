@@ -7,12 +7,11 @@
   import MatchPage from "./MatchPage.svelte";
   import PlayersPage from "./PlayersPage.svelte";
   import SessionPage from "./SessionPage.svelte";
-  import SettingsPage from "./SettingsPage.svelte";
   import StatisticsPage from "./StatisticsPage.svelte";
 
   const { history }: { history: History } = $props();
 
-  const tabs = ["session", "history", "statistics", "players", "settings"] as const;
+  const tabs = ["session", "history", "statistics", "players"] as const;
   let tab = $state<(typeof tabs)[number]>("session");
   let match = $state<number>();
   /** The player whose matches are shown in the history. */
@@ -46,6 +45,7 @@
     {#each tabs as name (name)}
       <button aria-current={tab === name ? "page" : undefined} onclick={() => show(name)}>{t(name)}</button>
     {/each}
+    <button class="settings" onclick={() => void history.openSettings()}>{t("settings")}</button>
   </nav>
 
   <main>
@@ -62,10 +62,8 @@
         <HistoryPage {history} {open} bind:player />
       {:else if tab === "statistics"}
         <StatisticsPage {history} />
-      {:else if tab === "players"}
-        <PlayersPage {history} {showPlayer} />
       {:else}
-        <SettingsPage {history} />
+        <PlayersPage {history} {showPlayer} />
       {/if}
     </div>
   </main>
@@ -97,6 +95,11 @@
     font-weight: 600;
     text-align: left;
     cursor: pointer;
+  }
+  /* Leads out of here. */
+  nav .settings {
+    margin-top: 8px;
+    font-weight: 400;
   }
   nav button:hover {
     background: var(--button-hover);
@@ -133,6 +136,9 @@
       height: auto;
       padding: 0;
       overflow-x: auto;
+    }
+    nav .settings {
+      margin-top: 0;
     }
     nav button {
       width: auto;

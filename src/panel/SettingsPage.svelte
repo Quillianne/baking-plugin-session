@@ -34,7 +34,8 @@
 </script>
 
 {#if history.settings}
-  <div class="stack">
+  <main class="stack">
+    <h1>{t("title")}</h1>
     <div>
       <label>
         <span>{t("pause")}<small>{t("pauseHelp")}</small></span>
@@ -120,7 +121,7 @@
     {/if}
     <Problem message={problem ?? accounts.error} />
     <p class="soft">{t("privacy")}</p>
-  </div>
+  </main>
 {/if}
 
 {#if removing}
@@ -136,6 +137,10 @@
 {/if}
 
 <style>
+  main {
+    max-width: 1200px;
+    padding: 9px 24px 24px;
+  }
   section {
     display: grid;
     gap: 2px;

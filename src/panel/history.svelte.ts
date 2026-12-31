@@ -28,6 +28,11 @@ export class History {
     return this.#baking.call(`${SESSION}/${name}`, input);
   }
 
+  /** Shows the settings, which BakingCore has among its own. */
+  openSettings(): Promise<unknown> {
+    return this.#baking.request("pages.open", { page: "settings" });
+  }
+
   /** Of the Replays plugin. */
   replays<N extends keyof Replays>(name: N, input: Replays[N][0]): Promise<Replays[N][1]> {
     return this.#baking.call(`${REPLAYS}/${name}`, input);
